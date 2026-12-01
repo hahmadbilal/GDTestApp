@@ -20,6 +20,7 @@ unity/*.sln
 unity/*.slnx
 unity/.vs/
 unity/.vscode/
+unity/.utmp/
 
 server/__pycache__/
 *.apk
