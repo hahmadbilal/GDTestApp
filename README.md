@@ -4,7 +4,61 @@ A Unity plug-in that asks a server what to promote, shows a small round icon ove
 
 | Folder | What it is |
 | --- | --- |
-| `android-plugin/` | Native Android library (Java, `.aar`): installed-game check and opening the Play Store |
-| `unity/` | Unity sample project. The plug-in itself is the embedded package `unity/Packages/com.gamedistrict.promo` |
-| `server/` | Fake server (Python 3, no dependencies) with switchable failure modes |
-| `docs/` | Integration guide, decision note, iOS plan (Part B2), written answers (Part C) |
+| `unity/Packages/com.gamedistrict.promo` | **The plug-in** (a UPM package): C# runtime, prebuilt `gdpromo.aar`, EditMode tests |
+| `unity/` | Sample project that embeds the package and builds the sample APK |
+| `android-plugin/` | Source of the native Android library (Java): installed-game check and opening the Play Store |
+| `server/` | Fake server (Python 3, standard library only) with switchable failure modes |
+| `docs/` | [Integration guide](docs/INTEGRATION.md), [decision note](docs/NOTE.md), [iOS plan (Part B2)](docs/IOS_PLAN.md), [written answers (Part C)](docs/ANSWERS.md) |
+
+## Requirements
+
+- Unity 6 LTS (6000.0.x) with **Android Build Support** (OpenJDK, Android SDK & NDK) installed through Unity Hub.
+- Python 3.8+ for the fake server.
+- Optional: JDK 17+ and the Android SDK to rebuild the `.aar` (a prebuilt one is already in the package).
+
+## 1. Run the fake server
+
+```bash
+python3 server/fake_server.py
+```
+
+It listens on port 8080. Open <http://localhost:8080/admin> to switch failure modes (slow, 500, broken JSON, missing pictures, `show: false`, `enabled: false`) and to watch events arrive. Edit `server/promo.json` while it runs to change settings live; it is re-read on every request. Stop the server (Ctrl+C) to test "server down".
+
+## 2. Open the project and build the APK
+
+1. Unity Hub → **Add project from disk** → select the `unity/` folder.
+2. On first open the editor script `SampleProjectSetup` creates `Assets/Sample/Scenes/Sample.unity`, adds it to the build and sets the sample's player settings (package id, portrait, IL2CPP/ARM64, HTTP allowed for the fake server).
+3. Menu **GDPromo → Build Sample APK**. The APK is written to `unity/Builds/GDPromoSample.apk`.
+
+From the command line instead:
+
+```bash
+"/Applications/Unity/Hub/Editor/<version>/Unity.app/Contents/MacOS/Unity" -batchmode -quit -projectPath unity -buildTarget Android -executeMethod GameDistrict.Promo.Sample.Editor.BuildAndroid.Build -logFile -
+```
+
+## 3. Install and point the APK at a server
+
+```bash
+adb install -r unity/Builds/GDPromoSample.apk
+```
+
+The sample's default server is `http://127.0.0.1:8080`, which reaches your computer from a USB phone or emulator after:
+
+```bash
+adb reverse tcp:8080 tcp:8080
+```
+
+For a phone on the same Wi-Fi, type `http://<your computer's IP>:8080` into the **Server URL** field and tap **Apply server URL**. The value is saved on the device. Tap **Level +1** three times to reach `icon_after_level` and the icon appears.
+
+## Tests
+
+- Plug-in logic (parsing, defaults, A/B split, sessions, backoff, event queue): Unity **Window → General → Test Runner → EditMode → Run All**.
+- Native library: `cd android-plugin && ./gradlew test` (needs `ANDROID_HOME` or a `local.properties` with `sdk.dir`).
+
+## Rebuilding the native library
+
+```bash
+cd android-plugin && ./gradlew copyAarToUnity
+```
+
+This builds the release `.aar` and copies it to `unity/Packages/com.gamedistrict.promo/Plugins/Android/gdpromo.aar`.
