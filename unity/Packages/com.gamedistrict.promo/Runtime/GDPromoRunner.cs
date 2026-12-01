@@ -250,7 +250,8 @@ namespace GameDistrict.Promo
             // One missed refresh is tolerated before the last good answer stops being shown.
             _settingsExpireAt = Time.realtimeSinceStartup + settings.RefreshSeconds * 2f + PromoTimeoutSeconds;
 
-            if (_fullscreenOpen) _pendingSettings = settings;
+            // The kill switch closes an open promo at once; other changes wait until it closes.
+            if (_fullscreenOpen && settings.Enabled) _pendingSettings = settings;
             else ApplySettings(settings);
         }
 
