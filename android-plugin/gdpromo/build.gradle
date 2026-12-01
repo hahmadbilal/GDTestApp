@@ -1,0 +1,41 @@
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace "com.gamedistrict.promo"
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 22
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}
+
+def unityAndroidPluginDir = file("../../unity/Packages/com.gamedistrict.promo/Plugins/Android")
+
+tasks.register("copyAarToUnity", Copy) {
+    dependsOn "assembleRelease"
+    from(layout.buildDirectory.file("outputs/aar/gdpromo-release.aar"))
+    into(unityAndroidPluginDir)
+    rename { "gdpromo.aar" }
+}

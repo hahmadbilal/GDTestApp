@@ -1,0 +1,1 @@
+-keep class com.gamedistrict.promo.GDPromoNative { public static *; }
