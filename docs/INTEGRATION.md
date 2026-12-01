@@ -9,7 +9,7 @@ The plug-in never blocks your game. Every call returns at once, nothing waits on
 Unity 2020.3 or newer. In `Packages/manifest.json` add:
 
 ```json
-"com.gamedistrict.promo": "https://github.com/<org>/<repo>.git?path=/unity/Packages/com.gamedistrict.promo#v0.1.0"
+"com.gamedistrict.promo": "https://github.com/hahmadbilal/GDTestApp.git?path=/unity/Packages/com.gamedistrict.promo#v0.1.0"
 ```
 
 Or copy the `com.gamedistrict.promo` folder into your project's `Packages/` folder.
