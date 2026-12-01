@@ -12,7 +12,7 @@ A Unity plug-in that asks a server what to promote, shows a small round icon ove
 
 ## Requirements
 
-- Unity 6 LTS (6000.0.x) with **Android Build Support** (OpenJDK, Android SDK & NDK) installed through Unity Hub.
+- Unity **6000.6.11f1** (the version used; other Unity 6 versions should work) with **Android Build Support** (OpenJDK, Android SDK & NDK) installed through Unity Hub.
 - Python 3.8+ for the fake server.
 - Optional: JDK 17+ and the Android SDK to rebuild the `.aar` (a prebuilt one is already in the package).
 

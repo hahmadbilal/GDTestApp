@@ -1,6 +1,6 @@
 # Note: what I built and the decisions I made
 
-Unity version used: **6000.0.__f_ LTS** (fill in). Android test device: **__** (fill in).
+Unity version used: **6000.6.11f1**. Android test device: **Samsung Galaxy A57 (SM-A576B)**.
 
 ## Finished
 
@@ -37,7 +37,7 @@ Unity version used: **6000.0.__f_ LTS** (fill in). Android test device: **__** (
 
 | Case | Decision | Why |
 | --- | --- | --- |
-| `show: true` with `enabled: false` | Off. `enabled: false` wins: nothing shown, no events sent, next request at `refresh_seconds`. | `enabled` is the kill switch. A kill switch that another field can override is not one. |
+| `show: true` with `enabled: false` | Off. `enabled: false` wins: nothing shown (an open full-screen promo closes at once), no events sent, next request at `refresh_seconds`. Other setting changes that arrive while the promo is open wait until it closes. | `enabled` is the kill switch. A kill switch that another field can override is not one. |
 | Weights not adding to 100 | Weights are relative. 30/30 is 50/50 and 1/3 is 25/75. Variants with weight ≤ 0, no name or a repeated name are dropped. | Never fail the whole answer over arithmetic. The intent of the weights is clear. |
 | No experiment, or no usable variant | No experiment: icon top right, events carry empty `experiment_id` and `variant`. | Empty strings keep the event format the same, and the server can tell "not in a test". |
 | Unknown `icon_position` | `top_right`. | It is the `control` position in the sample. |
