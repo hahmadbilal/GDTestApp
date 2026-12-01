@@ -1,0 +1,13 @@
+{
+  "name": "com.gamedistrict.promo",
+  "displayName": "GD Promo",
+  "version": "0.1.0",
+  "unity": "2020.3",
+  "description": "Cross-promotion plug-in: asks a server what to promote, shows a round icon and a full-screen promo with an Install button. Never blocks the game.",
+  "author": {
+    "name": "Ahmad Bilal"
+  },
+  "dependencies": {
+    "com.unity.ugui": "1.0.0"
+  }
+}
