@@ -46,6 +46,7 @@ namespace GameDistrict.Promo
         private float _fetchStartedAt;
         private float _nextFetchAt;
         private int _fetchFailures;
+        private int _retrySeconds = ResponseParser.DefaultRetrySeconds;
 
         private bool _fullscreenOpen;
         private PromoItem _fullscreenItem;
@@ -246,6 +247,7 @@ namespace GameDistrict.Promo
             }
 
             _fetchFailures = 0;
+            _retrySeconds = settings.RetrySeconds;
             _nextFetchAt = Time.realtimeSinceStartup + settings.RefreshSeconds;
             // One missed refresh is tolerated before the last good answer stops being shown.
             _settingsExpireAt = Time.realtimeSinceStartup + settings.RefreshSeconds * 2f + PromoTimeoutSeconds;
@@ -258,8 +260,7 @@ namespace GameDistrict.Promo
         private void ScheduleRetry()
         {
             _fetchFailures++;
-            var baseDelay = _settings != null ? _settings.RetrySeconds : ResponseParser.DefaultRetrySeconds;
-            var delay = Backoff.Delay(baseDelay, _fetchFailures, MaxRetrySeconds, _random);
+            var delay = Backoff.Delay(_retrySeconds, _fetchFailures, MaxRetrySeconds, _random);
             _nextFetchAt = Time.realtimeSinceStartup + delay;
             PromoLog.Info("next promo request in " + delay.ToString("0") + "s");
         }
