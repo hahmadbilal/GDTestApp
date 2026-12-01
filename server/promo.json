@@ -1,0 +1,36 @@
+{
+  "show": true,
+  "refresh_seconds": 60,
+  "retry_seconds": 15,
+  "config": {
+    "enabled": true,
+    "icon_after_level": 3,
+    "close_delay_seconds": 3,
+    "max_fullscreen_per_session": 2,
+    "experiment": {
+      "id": "icon_position_test",
+      "variants": [
+        { "name": "control", "weight": 50, "icon_position": "top_right" },
+        { "name": "left", "weight": 50, "icon_position": "top_left" }
+      ]
+    }
+  },
+  "items": [
+    {
+      "id": 412,
+      "name": "Bubble Pop",
+      "store_id": "com.example.game2",
+      "store_url": "https://play.google.com/store/apps/details?id=com.example.game2",
+      "icon_url": "{base}/static/bubble-icon.png",
+      "creatives": [ { "url": "{base}/static/bubble-landscape.png", "kind": "still" } ]
+    },
+    {
+      "id": 413,
+      "name": "Tile Quest",
+      "store_id": "com.example.game3",
+      "store_url": "https://play.google.com/store/apps/details?id=com.example.game3",
+      "icon_url": "{base}/static/tile-icon.png",
+      "creatives": [ { "url": "{base}/static/tile-portrait.png", "kind": "still" } ]
+    }
+  ]
+}
