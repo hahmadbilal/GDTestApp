@@ -26,6 +26,13 @@ namespace GameDistrict.Promo
         }
     }
 
+    internal interface INativePlatform
+    {
+        string[] GetInstalledPackages();
+        bool CanPromote(PromoItem item);
+        StoreOpenResult OpenStore(PromoItem item, string callbackObject);
+    }
+
     internal static class NativeBridge
     {
         // Android: must match the <queries> list in the .aar manifest, or Android 11+ hides the package.
@@ -42,6 +49,26 @@ namespace GameDistrict.Promo
 
         public static readonly string[] IosSchemes = Array.ConvertAll(PromotedGames, g => g.IosScheme);
 
+        private static readonly INativePlatform DevicePlatform = new DeviceNativePlatform();
+        private static INativePlatform _platform;
+
+        public static INativePlatform Platform
+        {
+            get => _platform ?? DevicePlatform;
+            set => _platform = value;
+        }
+
+        public static string AppStoreUrl(long appStoreId) => "https://apps.apple.com/app/id" + appStoreId;
+
+        public static bool CanPromote(PromoItem item) => Platform.CanPromote(item);
+
+        public static string[] GetInstalledPackages() => Platform.GetInstalledPackages();
+
+        public static StoreOpenResult OpenStore(PromoItem item, string callbackObject) => Platform.OpenStore(item, callbackObject);
+    }
+
+    internal sealed class DeviceNativePlatform : INativePlatform
+    {
         private const string NativeClass = "com.gamedistrict.promo.GDPromoNative";
 
 #if UNITY_IOS && !UNITY_EDITOR
@@ -52,7 +79,7 @@ namespace GameDistrict.Promo
         private static extern int GDPromo_OpenAppStore(long appStoreId, string fallbackUrl, string callbackObject);
 #endif
 
-        public static bool CanPromote(PromoItem item)
+        public bool CanPromote(PromoItem item)
         {
 #if UNITY_IOS
             return item.AppStoreId > 0;
@@ -61,14 +88,14 @@ namespace GameDistrict.Promo
 #endif
         }
 
-        public static string[] GetInstalledPackages()
+        public string[] GetInstalledPackages()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
                 using (var native = new AndroidJavaClass(NativeClass))
                 {
-                    return native.CallStatic<string[]>("getInstalledPackages", CurrentActivity(), PromotedPackages) ?? new string[0];
+                    return native.CallStatic<string[]>("getInstalledPackages", CurrentActivity(), NativeBridge.PromotedPackages) ?? new string[0];
                 }
             }
             catch (Exception e)
@@ -78,7 +105,7 @@ namespace GameDistrict.Promo
             }
 #elif UNITY_IOS && !UNITY_EDITOR
             var installed = new List<string>();
-            foreach (var game in PromotedGames)
+            foreach (var game in NativeBridge.PromotedGames)
             {
                 try
                 {
@@ -95,14 +122,12 @@ namespace GameDistrict.Promo
 #endif
         }
 
-        public static string AppStoreUrl(long appStoreId) => "https://apps.apple.com/app/id" + appStoreId;
-
-        public static StoreOpenResult OpenStore(PromoItem item, string callbackObject)
+        public StoreOpenResult OpenStore(PromoItem item, string callbackObject)
         {
 #if UNITY_IOS && !UNITY_EDITOR
             try
             {
-                var result = GDPromo_OpenAppStore(item.AppStoreId, AppStoreUrl(item.AppStoreId), callbackObject);
+                var result = GDPromo_OpenAppStore(item.AppStoreId, NativeBridge.AppStoreUrl(item.AppStoreId), callbackObject);
                 return result == 2 ? StoreOpenResult.InAppSheet : result == 1 ? StoreOpenResult.External : StoreOpenResult.Failed;
             }
             catch (Exception e)
