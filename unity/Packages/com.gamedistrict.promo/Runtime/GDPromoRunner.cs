@@ -99,6 +99,32 @@ namespace GameDistrict.Promo
             PromoLog.Info("configured for " + _serverUrl);
         }
 
+        internal static void ResetForTests()
+        {
+            if (_instance != null)
+            {
+                var go = _instance.gameObject;
+                _instance = null;
+                DestroyImmediate(go);
+            }
+
+            PlayerPrefs.DeleteKey(PlayerIdKey);
+            PlayerPrefs.DeleteKey(VariantAssigner.ExperimentKey);
+            PlayerPrefs.DeleteKey(VariantAssigner.VariantKey);
+            PlayerPrefs.Save();
+            try
+            {
+                File.Delete(EventQueuePath);
+                File.Delete(EventQueuePath + ".tmp");
+            }
+            catch (IOException)
+            {
+            }
+            GDPromo.ResetStatics();
+        }
+
+        private static string EventQueuePath => Path.Combine(Application.persistentDataPath, "gdpromo", "events.json");
+
         public void OnLevelChanged()
         {
             RefreshIcon();
@@ -110,7 +136,7 @@ namespace GameDistrict.Promo
             _playerId = LoadOrCreatePlayerId();
             _session = new SessionTracker(_clock);
             _assigner = new VariantAssigner(_prefs);
-            _queue = new EventQueue(new FileEventStorage(Path.Combine(Application.persistentDataPath, "gdpromo", "events.json")));
+            _queue = new EventQueue(new FileEventStorage(EventQueuePath));
             _sender = new EventSender(_queue, () => _serverUrl == null ? null : _serverUrl + "/v1/events", () => _settings == null || _settings.Enabled);
             _view = PromoView.Create(transform);
             _view.IconTapped += OpenFullscreen;

@@ -20,8 +20,8 @@ namespace GameDistrict.Promo
 
     internal sealed class VariantAssigner
     {
-        private const string ExperimentKey = "gdpromo.experiment_id";
-        private const string VariantKey = "gdpromo.variant";
+        internal const string ExperimentKey = "gdpromo.experiment_id";
+        internal const string VariantKey = "gdpromo.variant";
 
         private readonly IKeyValueStore _store;
 

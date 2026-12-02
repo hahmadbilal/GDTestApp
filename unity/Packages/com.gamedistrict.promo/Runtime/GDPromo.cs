@@ -91,7 +91,7 @@ namespace GameDistrict.Promo
 
         // Keeps statics clean when the editor's "Enter Play Mode Options" skips domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        internal static void ResetStatics()
         {
             _level = 0;
             OnPromoOpened = null;
