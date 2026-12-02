@@ -123,6 +123,27 @@ namespace GameDistrict.Promo
             GDPromo.ResetStatics();
         }
 
+        internal bool IsIconVisible => _view != null && _view.IsIconVisible;
+
+        internal IconPosition IconPosition => _assignment.IconPosition;
+
+        internal int QueuedEventCount => _queue.Count;
+
+        internal void TapIcon() => OpenFullscreen();
+
+        internal void TapInstall() => OnInstall();
+
+        internal void TapClose() => OnClose();
+
+        internal void SimulatePause(bool paused) => OnApplicationPause(paused);
+
+        internal void RefreshNow()
+        {
+            _fetchFailures = 0;
+            _nextFetchAt = 0f;
+            _sender.RetrySoon();
+        }
+
         private static string EventQueuePath => Path.Combine(Application.persistentDataPath, "gdpromo", "events.json");
 
         public void OnLevelChanged()
