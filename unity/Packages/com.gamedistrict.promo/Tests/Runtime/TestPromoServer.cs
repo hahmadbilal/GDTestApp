@@ -53,6 +53,7 @@ namespace GameDistrict.Promo.PlayModeTests
         public volatile string PromoRawBody;
         public volatile int PromoStatus = 200;
         public volatile int PromoDelayMs;
+        public volatile int PromoDelayRequests;
         public volatile int EventStatus = 200;
         public volatile bool DropEventResponse;
         public volatile bool MissingImages;
@@ -131,15 +132,16 @@ namespace GameDistrict.Promo.PlayModeTests
         {
             if (method == "POST" && path == "/v1/promo")
             {
-                lock (_gate) _promoBodies.Add(body);
-                if (PromoDelayMs > 0) Thread.Sleep(PromoDelayMs);
-                if (PromoStatus != 200)
+                int requestNumber;
+                lock (_gate)
                 {
-                    Write(stream, PromoStatus, "application/json", Encoding.UTF8.GetBytes("{\"error\":\"test\"}"));
-                    return;
+                    _promoBodies.Add(body);
+                    requestNumber = _promoBodies.Count;
                 }
-                var text = PromoRawBody ?? PromoJson.Replace("{base}", BaseUrl);
-                Write(stream, 200, "application/json", Encoding.UTF8.GetBytes(text));
+                var status = PromoStatus;
+                var text = status != 200 ? "{\"error\":\"test\"}" : PromoRawBody ?? PromoJson.Replace("{base}", BaseUrl);
+                if (PromoDelayMs > 0 && (PromoDelayRequests == 0 || requestNumber <= PromoDelayRequests)) Thread.Sleep(PromoDelayMs);
+                Write(stream, status, "application/json", Encoding.UTF8.GetBytes(text));
                 return;
             }
 
