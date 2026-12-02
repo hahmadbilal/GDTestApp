@@ -45,6 +45,7 @@ namespace GameDistrict.Promo
         public string name;
         public string store_id;
         public string store_url;
+        public long app_store_id;
         public string icon_url;
         public CreativeDto[] creatives;
     }

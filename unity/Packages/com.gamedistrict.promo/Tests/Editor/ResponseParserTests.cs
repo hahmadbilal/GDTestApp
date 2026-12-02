@@ -33,6 +33,23 @@ namespace GameDistrict.Promo.Tests
         }
 
         [Test]
+        public void AppStoreIdIsOptional()
+        {
+            Assert.IsTrue(ResponseParser.TryParse(Sample, out var s, out _));
+            Assert.AreEqual(0, s.Items[0].AppStoreId);
+        }
+
+        [TestCase("1234567890", 1234567890L)]
+        [TestCase("0", 0L)]
+        [TestCase("-5", 0L)]
+        public void ReadsAppStoreId(string value, long expected)
+        {
+            var json = Sample.Replace("\"store_id\": \"com.example.game2\",", "\"store_id\": \"com.example.game2\", \"app_store_id\": " + value + ",");
+            Assert.IsTrue(ResponseParser.TryParse(json, out var s, out _));
+            Assert.AreEqual(expected, s.Items[0].AppStoreId);
+        }
+
+        [Test]
         public void IgnoresUnknownFields()
         {
             var json = Sample.Replace("\"show\": true,", "\"show\": true, \"new_field\": {\"a\": [1,2]}, \"other\": \"x\",");
