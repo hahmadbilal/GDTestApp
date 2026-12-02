@@ -98,6 +98,44 @@ PluginImporter:
   assetBundleVariant: 
 """
 
+IOS_SOURCE = """fileFormatVersion: 2
+guid: {guid}
+PluginImporter:
+  externalObjects: {{}}
+  serializedVersion: 2
+  iconMap: {{}}
+  executionOrder: {{}}
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 0
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+  - first:
+      Any: 
+    second:
+      enabled: 0
+      settings: {{}}
+  - first:
+      Editor: Editor
+    second:
+      enabled: 0
+      settings:
+        DefaultValueInitialized: true
+  - first:
+      iPhone: iOS
+    second:
+      enabled: 1
+      settings:
+        AddToEmbeddedBinaries: false
+        CPU: AnyCPU
+        CompileFlags: -fobjc-arc
+        FrameworkDependencies: StoreKit;
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+"""
+
 DEFAULT = """fileFormatVersion: 2
 guid: {guid}
 DefaultImporter:
@@ -123,6 +161,8 @@ def template_for(path):
         return TEXT
     if ext == ".aar":
         return AAR
+    if ext in (".m", ".mm"):
+        return IOS_SOURCE
     return DEFAULT
 
 

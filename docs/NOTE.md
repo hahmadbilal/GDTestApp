@@ -19,6 +19,7 @@ Unity version used: **6000.6.11f1**. Android test device: **Samsung Galaxy A57 (
   - A one-click APK build.
   - A fake server with every failure mode from section 7, switchable from a web page.
 - **EditMode tests** for parsing, defaults, clamping, A/B split, sessions, backoff and the event queue.
+- **iOS (Part B2 plan, then built):** `canOpenURL` installed check, the App Store sheet with a web fallback, the `LSApplicationQueriesSchemes` post-build step and a privacy manifest. Tested on the iOS Simulator only.
 - **Docs:** integration guide, iOS plan (B2) and Part C answers.
 
 ## Not finished

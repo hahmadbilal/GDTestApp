@@ -4,11 +4,11 @@ A Unity plug-in that asks a server what to promote, shows a small round icon ove
 
 | Folder | What it is |
 | --- | --- |
-| `unity/Packages/com.gamedistrict.promo` | **The plug-in** (a UPM package): C# runtime, prebuilt `gdpromo.aar`, EditMode tests |
+| `unity/Packages/com.gamedistrict.promo` | **The plug-in** (a UPM package): C# runtime, prebuilt `gdpromo.aar`, iOS native source (`Plugins/iOS`), EditMode tests |
 | `unity/` | Sample project that embeds the package and builds the sample APK |
 | `android-plugin/` | Source of the native Android library (Java): installed-game check and opening the Play Store |
 | `server/` | Fake server (Python 3, standard library only) with switchable failure modes |
-| `docs/` | [Integration guide](docs/INTEGRATION.md), [decision note](docs/NOTE.md), [iOS plan (Part B2)](docs/IOS_PLAN.md), [written answers (Part C)](docs/ANSWERS.md) |
+| `docs/` | [Integration guide](docs/INTEGRATION.md), [decision note](docs/NOTE.md), [iOS plan and implementation (Part B2)](docs/IOS_PLAN.md), [written answers (Part C)](docs/ANSWERS.md) |
 
 ## Requirements
 
@@ -49,6 +49,19 @@ adb reverse tcp:8080 tcp:8080
 ```
 
 For a phone on the same Wi-Fi, type `http://<your computer's IP>:8080` into the **Server URL** field and tap **Apply server URL**. The value is saved on the device. Tap **Level +1** three times to reach `icon_after_level` and the icon appears.
+
+## 4. iOS (Simulator)
+
+Needs **iOS Build Support** for the same Unity version and Xcode.
+
+```bash
+"/Applications/Unity/Hub/Editor/<version>/Unity.app/Contents/MacOS/Unity" -batchmode -quit -projectPath unity -buildTarget iOS -executeMethod GameDistrict.Promo.Sample.Editor.BuildIos.BuildSimulator -logFile -
+xcodebuild -project unity/Builds/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -sdk iphonesimulator -configuration Debug -derivedDataPath unity/Builds/iOS-derived build
+xcrun simctl install booted unity/Builds/iOS-derived/Build/Products/Debug-iphonesimulator/GDPromoSample.app
+xcrun simctl launch booted com.gamedistrict.promosample
+```
+
+The Simulator reaches the fake server at the default `http://127.0.0.1:8080`. It has no App Store, so Install falls back to the `apps.apple.com` page in Safari. The App Store sheet itself needs a real iPhone (**GDPromo → Build Sample Xcode Project (Device)**, then sign and run from Xcode).
 
 ## Tests
 

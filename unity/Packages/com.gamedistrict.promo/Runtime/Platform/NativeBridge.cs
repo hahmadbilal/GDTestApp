@@ -1,20 +1,65 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+#if UNITY_IOS && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 
 namespace GameDistrict.Promo
 {
+    internal enum StoreOpenResult
+    {
+        Failed,
+        External,
+        InAppSheet
+    }
+
+    internal readonly struct PromotedGame
+    {
+        public readonly string Package;
+        public readonly string IosScheme;
+
+        public PromotedGame(string package, string iosScheme)
+        {
+            Package = package;
+            IosScheme = iosScheme;
+        }
+    }
+
     internal static class NativeBridge
     {
-        // Must match the <queries> list in the .aar manifest, or Android 11+ hides the package.
-        public static readonly string[] PromotedPackages =
+        // Android: must match the <queries> list in the .aar manifest, or Android 11+ hides the package.
+        // iOS: each game must register its scheme; the post-build step lists them in LSApplicationQueriesSchemes.
+        public static readonly PromotedGame[] PromotedGames =
         {
-            "com.example.game1",
-            "com.example.game2",
-            "com.example.game3",
-            "com.example.game4"
+            new PromotedGame("com.example.game1", "gdgame1"),
+            new PromotedGame("com.example.game2", "gdgame2"),
+            new PromotedGame("com.example.game3", "gdgame3"),
+            new PromotedGame("com.example.game4", "gdgame4")
         };
 
+        public static readonly string[] PromotedPackages = Array.ConvertAll(PromotedGames, g => g.Package);
+
+        public static readonly string[] IosSchemes = Array.ConvertAll(PromotedGames, g => g.IosScheme);
+
         private const string NativeClass = "com.gamedistrict.promo.GDPromoNative";
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern int GDPromo_CanOpenScheme(string scheme);
+
+        [DllImport("__Internal")]
+        private static extern int GDPromo_OpenAppStore(long appStoreId, string fallbackUrl, string callbackObject);
+#endif
+
+        public static bool CanPromote(PromoItem item)
+        {
+#if UNITY_IOS
+            return item.AppStoreId > 0;
+#else
+            return true;
+#endif
+        }
 
         public static string[] GetInstalledPackages()
         {
@@ -31,38 +76,67 @@ namespace GameDistrict.Promo
                 PromoLog.Warn("installed check failed: " + e.Message);
                 return new string[0];
             }
+#elif UNITY_IOS && !UNITY_EDITOR
+            var installed = new List<string>();
+            foreach (var game in PromotedGames)
+            {
+                try
+                {
+                    if (GDPromo_CanOpenScheme(game.IosScheme) != 0) installed.Add(game.Package);
+                }
+                catch (Exception e)
+                {
+                    PromoLog.Warn("installed check failed for " + game.IosScheme + ": " + e.Message);
+                }
+            }
+            return installed.ToArray();
 #else
             return new string[0];
 #endif
         }
 
-        public static bool OpenStore(string packageName, string storeUrl)
+        public static string AppStoreUrl(long appStoreId) => "https://apps.apple.com/app/id" + appStoreId;
+
+        public static StoreOpenResult OpenStore(PromoItem item, string callbackObject)
         {
-            var webUrl = storeUrl ?? "https://play.google.com/store/apps/details?id=" + packageName;
+#if UNITY_IOS && !UNITY_EDITOR
+            try
+            {
+                var result = GDPromo_OpenAppStore(item.AppStoreId, AppStoreUrl(item.AppStoreId), callbackObject);
+                return result == 2 ? StoreOpenResult.InAppSheet : result == 1 ? StoreOpenResult.External : StoreOpenResult.Failed;
+            }
+            catch (Exception e)
+            {
+                PromoLog.Warn("open store failed: " + e.Message);
+                return StoreOpenResult.Failed;
+            }
+#else
+            var webUrl = item.StoreUrl ?? "https://play.google.com/store/apps/details?id=" + item.StoreId;
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
                 using (var native = new AndroidJavaClass(NativeClass))
                 {
-                    return native.CallStatic<bool>("openStore", CurrentActivity(), packageName, webUrl);
+                    return native.CallStatic<bool>("openStore", CurrentActivity(), item.StoreId, webUrl) ? StoreOpenResult.External : StoreOpenResult.Failed;
                 }
             }
             catch (Exception e)
             {
                 PromoLog.Warn("open store failed: " + e.Message);
-                return false;
+                return StoreOpenResult.Failed;
             }
 #else
             try
             {
                 Application.OpenURL(webUrl);
-                return true;
+                return StoreOpenResult.External;
             }
             catch (Exception e)
             {
                 PromoLog.Warn("open store failed: " + e.Message);
-                return false;
+                return StoreOpenResult.Failed;
             }
+#endif
 #endif
         }
 

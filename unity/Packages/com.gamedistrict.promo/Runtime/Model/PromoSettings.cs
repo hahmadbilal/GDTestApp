@@ -16,6 +16,7 @@ namespace GameDistrict.Promo
         public string Name;
         public string StoreId;
         public string StoreUrl;
+        public long AppStoreId;
         public string IconUrl;
         public string CreativeUrl;
     }

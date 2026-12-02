@@ -21,6 +21,7 @@
       "name": "Bubble Pop",
       "store_id": "com.example.game2",
       "store_url": "https://play.google.com/store/apps/details?id=com.example.game2",
+      "app_store_id": 1000000412,
       "icon_url": "{base}/static/bubble-icon.png",
       "creatives": [ { "url": "{base}/static/bubble-landscape.png", "kind": "still" } ]
     },
@@ -29,6 +30,7 @@
       "name": "Tile Quest",
       "store_id": "com.example.game3",
       "store_url": "https://play.google.com/store/apps/details?id=com.example.game3",
+      "app_store_id": 1000000413,
       "icon_url": "{base}/static/tile-icon.png",
       "creatives": [ { "url": "{base}/static/tile-portrait.png", "kind": "still" } ]
     }

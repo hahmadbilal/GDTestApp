@@ -57,6 +57,9 @@ namespace GameDistrict.Promo.Sample.Editor
                 PlayerSettings.SetApplicationIdentifier(android, ApplicationId);
             }
 
+            if (PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS) != ApplicationId)
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, ApplicationId);
+
             if (PlayerSettings.insecureHttpOption != InsecureHttpOption.AlwaysAllowed)
                 PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
 

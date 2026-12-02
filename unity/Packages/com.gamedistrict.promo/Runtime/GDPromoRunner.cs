@@ -13,6 +13,7 @@ namespace GameDistrict.Promo
         private const float MaxRetrySeconds = 900f;
         private const float FetchWatchdogSeconds = 30f;
         private const string PlayerIdKey = "gdpromo.player_id";
+        private const string RunnerObjectName = "GDPromo";
 
         private static GDPromoRunner _instance;
 
@@ -50,6 +51,7 @@ namespace GameDistrict.Promo
 
         private bool _fullscreenOpen;
         private PromoItem _fullscreenItem;
+        private bool _storeSheetOpen;
         private long _iconSeenItemId = long.MinValue;
         private bool _iconWasVisible;
 
@@ -60,7 +62,7 @@ namespace GameDistrict.Promo
         public static GDPromoRunner GetOrCreate()
         {
             if (_instance != null) return _instance;
-            var go = new GameObject("GDPromo");
+            var go = new GameObject(RunnerObjectName);
             DontDestroyOnLoad(go);
             _instance = go.AddComponent<GDPromoRunner>();
             _instance.Setup();
@@ -297,7 +299,7 @@ namespace GameDistrict.Promo
         {
             foreach (var item in settings.Items)
             {
-                if (!_installed.Contains(item.StoreId)) return item;
+                if (!_installed.Contains(item.StoreId) && NativeBridge.CanPromote(item)) return item;
             }
             return null;
         }
@@ -390,13 +392,25 @@ namespace GameDistrict.Promo
             if (!_fullscreenOpen || _fullscreenItem == null) return;
             var item = _fullscreenItem;
             Track(EventTypes.Tapped, item, Placements.Fullscreen);
-            NativeBridge.OpenStore(item.StoreId, item.StoreUrl);
+            if (NativeBridge.OpenStore(item, RunnerObjectName) == StoreOpenResult.InAppSheet)
+            {
+                // The App Store sheet sits over the game, so the promo stays open until the sheet is dismissed.
+                _storeSheetOpen = true;
+                _view.HideFullscreen();
+                return;
+            }
             CloseFullscreen();
+        }
+
+        // Called by GDPromoNative.mm through UnitySendMessage.
+        private void OnStoreSheetClosed(string unused)
+        {
+            if (_storeSheetOpen) CloseFullscreen();
         }
 
         private void OnClose()
         {
-            if (!_fullscreenOpen || !_view.CloseAvailable) return;
+            if (!_fullscreenOpen || _storeSheetOpen || !_view.CloseAvailable) return;
             Track(EventTypes.Closed, _fullscreenItem, Placements.Fullscreen);
             CloseFullscreen();
         }
@@ -406,6 +420,7 @@ namespace GameDistrict.Promo
             if (!_fullscreenOpen) return;
             _fullscreenOpen = false;
             _fullscreenItem = null;
+            _storeSheetOpen = false;
             _view.HideFullscreen();
             GDPromo.RaiseClosed();
 

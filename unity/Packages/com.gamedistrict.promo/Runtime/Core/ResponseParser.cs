@@ -122,6 +122,7 @@ namespace GameDistrict.Promo
                 Name = dto.name ?? string.Empty,
                 StoreId = dto.store_id,
                 StoreUrl = dto.store_url != null && dto.store_url.StartsWith("https://play.google.com/", StringComparison.Ordinal) ? dto.store_url : null,
+                AppStoreId = dto.app_store_id > 0 ? dto.app_store_id : 0,
                 IconUrl = dto.icon_url,
                 CreativeUrl = creativeUrl
             };
