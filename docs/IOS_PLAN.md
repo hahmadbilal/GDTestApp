@@ -39,3 +39,18 @@ Use `SKStoreProductViewController` from StoreKit. It shows the App Store page as
 | **Private API use.** | Use only `canOpenURL`, `SKStoreProductViewController` and `openURL`. |
 
 Testing needs a real iPhone: the simulator has no App Store, so `SKStoreProductViewController` cannot load there.
+
+## 4. What is built
+
+The plan above is implemented in the package:
+
+| Part | File |
+| --- | --- |
+| `canOpenURL` installed check and the App Store sheet with the `apps.apple.com` fallback | `Plugins/iOS/GDPromoNative.mm` (links `StoreKit`) |
+| C# calls through `DllImport("__Internal")`, the list of promoted games with their schemes | `Runtime/Platform/NativeBridge.cs` |
+| The promo stays open (game paused) until the sheet is dismissed | `GDPromoRunner.OnInstall` / `OnStoreSheetClosed` |
+| `LSApplicationQueriesSchemes` added after every iOS build, with a warning over 50 entries | `Editor/IosPostBuild.cs` |
+| `app_store_id` per item; items without it are skipped on iOS | `Runtime/Core/ResponseParser.cs` |
+| Privacy manifest | `Plugins/iOS/PrivacyInfo.xcprivacy` |
+
+Not built: the Kids-category parental gate and the SKAdNetwork / AdAttributionKit parameters on the store sheet.

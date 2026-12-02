@@ -56,6 +56,9 @@ GDPromo.OnPromoClosed += () => { Time.timeScale = 1f; AudioListener.pause = fals
 | Storage | One `PlayerPrefs` key for a random player id (not the device or advertising id), two for the A/B variant, and `persistentDataPath/gdpromo/events.json` for unsent events. All keys start with `gdpromo.`. |
 | Logs | Warnings only, prefixed `[GDPromo]`. Set `GDPromo.VerboseLogging = true` while integrating to see every request and event. |
 | Android back button | Closes the promo once its Close button is showing. |
+| iOS installed check | Each promoted game registers its URL scheme (`gdgame1`…`gdgame4` in this sample). A post-build step adds them to `LSApplicationQueriesSchemes` in your `Info.plist`; you edit nothing by hand. |
+| iOS store | Install opens the App Store page as a sheet over your game. `OnPromoClosed` is raised only when the player dismisses the sheet, so your game stays paused while it is up. Items without an `app_store_id` are not shown on iOS. |
+| iOS privacy | The package ships a `PrivacyInfo.xcprivacy` (product interaction and usage data, not linked, no tracking). Add the same answers to your App Privacy section in App Store Connect. |
 
 ## 6. Check your integration
 
