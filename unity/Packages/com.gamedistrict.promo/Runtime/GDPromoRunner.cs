@@ -9,7 +9,6 @@ namespace GameDistrict.Promo
     [AddComponentMenu("")]
     internal sealed class GDPromoRunner : MonoBehaviour
     {
-        private const int PromoTimeoutSeconds = 5;
         private const float MaxRetrySeconds = 900f;
         private const float FetchWatchdogSeconds = 30f;
         private const string PlayerIdKey = "gdpromo.player_id";
@@ -17,11 +16,15 @@ namespace GameDistrict.Promo
 
         private static GDPromoRunner _instance;
 
+        internal static int PromoTimeoutSeconds { get; set; } = 5;
+
+        internal static IClock ClockOverride { get; set; }
+
         private readonly IKeyValueStore _prefs = new PlayerPrefsStore();
-        private readonly IClock _clock = new SystemClock();
         private readonly ImageCache _images = new ImageCache();
         private readonly System.Random _random = new System.Random();
 
+        private IClock _clock;
         private string _appKey;
         private string _serverUrl;
         private string _playerId;
@@ -103,6 +106,7 @@ namespace GameDistrict.Promo
 
         private void Setup()
         {
+            _clock = ClockOverride ?? new SystemClock();
             _playerId = LoadOrCreatePlayerId();
             _session = new SessionTracker(_clock);
             _assigner = new VariantAssigner(_prefs);
