@@ -11,7 +11,7 @@ Guiding rule: the plug-in must **never crash, freeze or slow down the game**, ev
 
 | Area | ✅ | ⚠️ | ❌ |
 | --- | --- | --- | --- |
-| Unity plug-in | 46 | 7 | 0 |
+| Unity plug-in | 52 | 1 | 0 |
 | Android | 5 | 1 | 0 |
 | iOS | 6 | 1 | 0 |
 | Server | 10 | 0 | 0 |
@@ -77,13 +77,13 @@ Guiding rule: the plug-in must **never crash, freeze or slow down the game**, ev
 - **U-41** A resent event keeps the same `event_id` so the server can drop duplicates. — ✅ removed from queue only after server accepts
 
 ### When things go wrong
-All six cases are handled in code (5 s promo timeout, backoff with jitter, last good answer kept for two refresh periods). They have only been checked by hand against the fake server; there are no automated end-to-end (PlayMode) tests yet.
-- **U-42** Server slow (10 s): game keeps running smoothly; no promo. — ⚠️ handled, not tested automatically
-- **U-43** Server down: same. — ⚠️ handled, not tested automatically
-- **U-44** Broken JSON: same. — ⚠️ handled; parser has EditMode tests, no end-to-end test
-- **U-45** HTTP 500: same. — ⚠️ handled, not tested automatically
-- **U-46** Pictures that do not exist: same. — ⚠️ handled, not tested automatically
-- **U-47** Phone offline at launch: same. — ⚠️ handled, not tested automatically
+All six cases are handled in code (5 s promo timeout, backoff with jitter, last good answer kept for two refresh periods) and covered by PlayMode tests that run the real plug-in against a test server (TC-PM-03 to TC-PM-08).
+- **U-42** Server slow (10 s): game keeps running smoothly; no promo. — ✅ TC-PM-02, TC-PM-03
+- **U-43** Server down: same. — ✅ TC-PM-04
+- **U-44** Broken JSON: same. — ✅ TC-PM-05, TC-EM-03
+- **U-45** HTTP 500: same. — ✅ TC-PM-06
+- **U-46** Pictures that do not exist: same. — ✅ TC-PM-07
+- **U-47** Phone offline at launch: same. — ✅ TC-PM-04, TC-PM-08
 - **U-48** Decide and explain time-outs, retries and keeping the last good answer. — ✅ `docs/NOTE.md`
 
 ### Sample game and packaging
@@ -157,8 +157,7 @@ Both options are done: the plan (B2) and a build (B1).
 
 ## Open items
 
-1. **U-42 to U-47** — add automated end-to-end tests for every failure mode (the biggest gap for "Part A robust").
-2. **A-6 / D-3** — publish the APK (GitHub release or zip).
-3. **D-4** — record the video.
-4. **I-4** — test on a real iPhone, or present iOS as "B2 plan + build checked on the Simulator".
-5. **U-52** — confirm the Unity version is an LTS release.
+1. **A-6 / D-3** — publish the APK (GitHub release or zip).
+2. **D-4** — record the video.
+3. **I-4** — test on a real iPhone, or present iOS as "B2 plan + build checked on the Simulator".
+4. **U-52** — confirm the Unity version is an LTS release.
