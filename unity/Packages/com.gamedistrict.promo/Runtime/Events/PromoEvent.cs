@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Events
 {
     internal static class EventTypes
     {

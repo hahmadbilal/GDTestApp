@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using GameDistrict.Promo.Core;
+using GameDistrict.Promo.Model;
 #if UNITY_IOS && !UNITY_EDITOR
 using System.Runtime.InteropServices;
 #endif
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Platform
 {
     internal enum StoreOpenResult
     {

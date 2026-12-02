@@ -3,6 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using GameDistrict.Promo.Core;
+using GameDistrict.Promo.Events;
+using GameDistrict.Promo.Model;
+using GameDistrict.Promo.Net;
+using GameDistrict.Promo.Platform;
+using GameDistrict.Promo.UI;
 
 namespace GameDistrict.Promo
 {
@@ -10,7 +16,6 @@ namespace GameDistrict.Promo
     internal sealed class GDPromoRunner : MonoBehaviour
     {
         private const float MaxRetrySeconds = 900f;
-        private const float FetchWatchdogSeconds = 30f;
         private const string PlayerIdKey = "gdpromo.player_id";
         private const string RunnerObjectName = "GDPromo";
 
@@ -19,6 +24,8 @@ namespace GameDistrict.Promo
         internal static int PromoTimeoutSeconds { get; set; } = 5;
 
         internal static IClock ClockOverride { get; set; }
+
+        internal static float FetchWatchdogSeconds { get; set; } = 30f;
 
         private readonly IKeyValueStore _prefs = new PlayerPrefsStore();
         private readonly ImageCache _images = new ImageCache();
@@ -47,6 +54,7 @@ namespace GameDistrict.Promo
         private int _loadGeneration;
 
         private bool _fetching;
+        private int _fetchGeneration;
         private float _fetchStartedAt;
         private float _nextFetchAt;
         private int _fetchFailures;
@@ -243,6 +251,7 @@ namespace GameDistrict.Promo
 
         private IEnumerator Fetch()
         {
+            var generation = ++_fetchGeneration;
             _fetching = true;
             _fetchStartedAt = Time.realtimeSinceStartup;
             var url = _serverUrl;
@@ -270,7 +279,8 @@ namespace GameDistrict.Promo
 
             try
             {
-                if (url == _serverUrl) HandleFetchResult(result);
+                // A fetch the watchdog gave up on may still answer; its answer is older than the one that replaced it.
+                if (generation == _fetchGeneration && url == _serverUrl) HandleFetchResult(result);
             }
             catch (Exception e)
             {
@@ -279,7 +289,7 @@ namespace GameDistrict.Promo
             }
             finally
             {
-                _fetching = false;
+                if (generation == _fetchGeneration) _fetching = false;
             }
         }
 

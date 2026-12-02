@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using GameDistrict.Promo.Model;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Core
 {
     internal static class ResponseParser
     {

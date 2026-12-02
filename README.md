@@ -2,6 +2,8 @@
 
 A Unity plug-in that asks a server what to promote, shows a small round icon over the game, and opens a full-screen promo with an Install button. It never blocks the game: every call returns immediately and every failure ends in "no promo".
 
+Track the assignment scope, tasks and progress in the public [GitHub Project](https://github.com/users/hahmadbilal/projects/1).
+
 | Folder | What it is |
 | --- | --- |
 | `unity/Packages/com.gamedistrict.promo` | **The plug-in** (a UPM package): C# runtime, prebuilt `gdpromo.aar`, iOS native source (`Plugins/iOS`), EditMode tests |

@@ -1,11 +1,12 @@
 {
-    "name": "GDPromo.Sample",
-    "rootNamespace": "GameDistrict.Promo.Sample",
+    "name": "GameDistrict.Promo.Sample.Editor",
+    "rootNamespace": "GameDistrict.Promo.Sample.Editor",
     "references": [
-        "GameDistrict.Promo",
-        "UnityEngine.UI"
+        "GameDistrict.Promo.Sample"
     ],
-    "includePlatforms": [],
+    "includePlatforms": [
+        "Editor"
+    ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Model
 {
     internal enum IconPosition
     {

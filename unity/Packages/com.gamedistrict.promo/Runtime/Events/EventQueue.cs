@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using GameDistrict.Promo.Core;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Events
 {
     internal interface IEventStorage
     {

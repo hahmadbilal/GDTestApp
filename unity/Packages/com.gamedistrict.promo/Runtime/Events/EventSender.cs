@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using GameDistrict.Promo.Core;
+using GameDistrict.Promo.Net;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Events
 {
     internal sealed class EventSender
     {

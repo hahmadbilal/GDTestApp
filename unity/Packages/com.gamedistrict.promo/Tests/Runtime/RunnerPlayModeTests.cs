@@ -5,6 +5,8 @@ using System.Diagnostics;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using GameDistrict.Promo.Model;
+using GameDistrict.Promo.Platform;
 
 namespace GameDistrict.Promo.PlayModeTests
 {
@@ -64,6 +66,7 @@ namespace GameDistrict.Promo.PlayModeTests
             GDPromo.OnPromoClosed -= CountClosed;
             GDPromoRunner.ResetForTests();
             GDPromoRunner.PromoTimeoutSeconds = 5;
+            GDPromoRunner.FetchWatchdogSeconds = 30f;
             GDPromoRunner.ClockOverride = null;
             NativeBridge.Platform = null;
             _server.Dispose();
@@ -172,6 +175,21 @@ namespace GameDistrict.Promo.PlayModeTests
             Start();
             yield return WaitFor(() => _server.PromoRequestCount == 1, "promo request");
             yield return StaysFalse(IconVisible, "icon shown for a slow server", 4f);
+        }
+
+        [UnityTest]
+        public IEnumerator AbandonedFetchAnswerIsIgnored()
+        {
+            GDPromoRunner.PromoTimeoutSeconds = 10;
+            GDPromoRunner.FetchWatchdogSeconds = 1f;
+            _server.PromoDelayMs = 3000;
+            _server.PromoDelayRequests = 1;
+            Start();
+            yield return WaitFor(() => _server.PromoRequestCount == 1, "first promo request");
+            _server.PromoJson = TestPromoServer.DefaultPromo.Replace("\"show\": true", "\"show\": false");
+            yield return WaitFor(() => _server.PromoRequestCount == 2, "watchdog retry");
+            yield return StaysFalse(IconVisible, "icon shown from the abandoned request's older answer", 4f);
+            Assert.AreEqual(2, _server.PromoRequestCount, "extra promo requests after the abandoned one answered");
         }
 
         [UnityTest]

@@ -1,6 +1,6 @@
 using System;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Model
 {
     [Serializable]
     internal sealed class PromoRequestDto

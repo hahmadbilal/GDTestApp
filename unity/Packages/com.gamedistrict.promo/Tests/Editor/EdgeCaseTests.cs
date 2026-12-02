@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using NUnit.Framework;
+using GameDistrict.Promo.Core;
+using GameDistrict.Promo.Model;
+using GameDistrict.Promo.Net;
 
 namespace GameDistrict.Promo.Tests
 {

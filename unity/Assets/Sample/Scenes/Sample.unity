@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 58d8b2a5cfae4d0bcee2869c2d58861e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: GDPromo.Sample::GameDistrict.Promo.Sample.SampleGame
+  m_EditorClassIdentifier: GameDistrict.Promo.Sample::GameDistrict.Promo.Sample.SampleGame
 --- !u!4 &132022302
 Transform:
   m_ObjectHideFlags: 0

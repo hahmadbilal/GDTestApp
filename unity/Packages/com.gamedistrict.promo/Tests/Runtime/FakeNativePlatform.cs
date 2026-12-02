@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using GameDistrict.Promo.Core;
+using GameDistrict.Promo.Model;
+using GameDistrict.Promo.Platform;
 
 namespace GameDistrict.Promo.PlayModeTests
 {

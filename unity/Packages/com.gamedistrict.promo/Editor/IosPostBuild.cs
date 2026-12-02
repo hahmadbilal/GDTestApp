@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
 using UnityEngine;
+using GameDistrict.Promo.Platform;
 
 namespace GameDistrict.Promo.Editor
 {

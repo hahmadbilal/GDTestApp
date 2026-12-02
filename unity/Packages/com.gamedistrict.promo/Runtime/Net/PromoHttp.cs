@@ -3,7 +3,7 @@ using System.Collections;
 using System.Text;
 using UnityEngine.Networking;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Net
 {
     internal sealed class HttpResult
     {
