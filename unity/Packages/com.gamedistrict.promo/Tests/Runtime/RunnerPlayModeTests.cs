@@ -475,7 +475,7 @@ namespace GameDistrict.Promo.PlayModeTests
             {
                 Assert.AreEqual("test-key", e.app_key);
                 Assert.IsTrue(Guid.TryParse(e.player, out _));
-                Assert.That(e.type, Is.AnyOf("seen", "tapped", "closed"));
+                CollectionAssert.Contains(new[] { "seen", "tapped", "closed" }, e.type);
                 Assert.AreEqual(412, e.target_id);
                 Assert.AreEqual("icon_test", e.experiment_id);
                 Assert.AreEqual("control", e.variant);
