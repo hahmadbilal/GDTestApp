@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GDPromo fake server</title>
+<style>
+:root {
+  --bg: #f4f5f8; --panel: #ffffff; --text: #1d2330; --muted: #5b6472; --line: #dde1e8;
+  --accent: #2563eb; --accent-soft: #2563eb1a; --ok: #1f9d4c; --ok-soft: #1f9d4c1f;
+  --warn: #b26b00; --warn-soft: #f5a5241f; --bad: #c62828; --bad-soft: #c628281a;
+  --input: #f9fafb; --code: #f1f3f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161b; --panel: #1c1f26; --text: #e6e8ee; --muted: #9aa3b2; --line: #2d323c;
+    --accent: #6b9bff; --accent-soft: #6b9bff26; --ok: #4cc777; --ok-soft: #4cc77726;
+    --warn: #f0b04a; --warn-soft: #f0b04a24; --bad: #ff6b6b; --bad-soft: #ff6b6b24;
+    --input: #15181e; --code: #15181e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.bar h1 { font-size: 16px; margin: 0; margin-right: auto; }
+.live { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.dot.off { background: var(--bad); }
+.stat b { font-variant-numeric: tabular-nums; }
+main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 980px) { main { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .wide { grid-column: 1 / -1; } }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 8px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+button { font: inherit; cursor: pointer; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 6px 12px; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:disabled { opacity: .45; cursor: default; }
+button.small { padding: 3px 8px; font-size: 12px; }
+button.danger:hover { border-color: var(--bad); color: var(--bad); }
+.modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.mode { text-align: left; padding: 9px 11px; }
+.mode b { display: block; }
+.mode span { display: block; font-size: 12px; color: var(--muted); }
+.mode.on { border-color: var(--ok); background: var(--ok-soft); box-shadow: 0 0 0 1px var(--ok); }
+.slow { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); }
+.slow input { width: 80px; }
+label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+input, select, textarea { font: inherit; color: var(--text); background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; min-width: 0; width: 100%; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+input[type=checkbox] { width: auto; }
+.grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); padding-top: 16px; }
+.tabs { display: flex; gap: 4px; margin-left: auto; }
+.tabs button.on { background: var(--accent-soft); border-color: var(--accent); }
+table { border-collapse: collapse; width: 100%; }
+td, th { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.variants td:nth-child(2) { width: 90px; } .variants td:nth-child(4) { width: 64px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 10px; display: grid; gap: 10px; grid-template-columns: 72px minmax(0, 1fr); }
+.item .pics { display: flex; flex-direction: column; gap: 6px; }
+.item img { width: 72px; height: 72px; object-fit: cover; border-radius: 14px; background: var(--code); border: 1px solid var(--line); }
+.item img.creative { height: 54px; border-radius: 6px; }
+.item .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.item .head { display: flex; align-items: center; gap: 6px; grid-column: 1 / -1; }
+.item .head b { margin-right: auto; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dirty { color: var(--warn); font-size: 13px; }
+.notice { border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; font-size: 13px; }
+.notice ul { margin: 4px 0 0; padding-left: 18px; }
+.notice.warn { background: var(--warn-soft); color: var(--warn); }
+.notice.bad { background: var(--bad-soft); color: var(--bad); }
+.notice.ok { background: var(--ok-soft); color: var(--ok); }
+.notice button { margin-left: 6px; }
+textarea.raw { min-height: 420px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow: auto; max-height: 420px; }
+.events td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.events tr.new td { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
+.pill { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 12px; background: var(--code); }
+.pill.seen { background: var(--accent-soft); color: var(--accent); }
+.pill.tapped { background: var(--ok-soft); color: var(--ok); }
+.pill.closed { background: var(--warn-soft); color: var(--warn); }
+.scroll { overflow-x: auto; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>GDPromo fake server</h1>
+    <span class="live"><span class="dot" id="dot"></span><span id="live">connecting…</span></span>
+    <span class="stat">Promo requests <b id="c-promo">0</b></span>
+    <span class="stat">Events <b id="c-events">0</b></span>
+    <span class="stat">Duplicates dropped <b id="c-dups">0</b></span>
+    <button class="small" id="reset">Reset counters</button>
+  </div>
+</header>
+
+<main>
+  <section class="wide">
+    <h2>Failure mode</h2>
+    <p class="hint">Changes what the next request from the game gets. Takes effect immediately.</p>
+    <div class="modes" id="modes"></div>
+    <div class="slow">
+      <span>Slow mode waits</span>
+      <input type="number" id="slow" min="0" max="120" step="0.5">
+      <span>seconds</span>
+      <button class="small" id="slow-save">Set</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Promo settings <span class="dirty hidden" id="dirty">unsaved changes</span>
+      <span class="tabs"><button class="small on" id="tab-form">Form</button><button class="small" id="tab-raw">Raw JSON</button></span>
+    </h2>
+    <p class="hint">Saved to <code>server/promo.json</code>. <code>{base}</code> becomes the address the game used.</p>
+    <div id="notices"></div>
+    <div id="form"></div>
+    <textarea class="raw hidden" id="raw" spellcheck="false"></textarea>
+    <div class="actions">
+      <button class="primary" id="save" disabled>Save</button>
+      <button id="discard" disabled>Discard changes</button>
+      <span class="hint" id="save-status" style="margin:0"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Answer the game gets now</h2>
+    <p class="hint">What <code>POST /v1/promo</code> returns in the current mode, built from the saved file.</p>
+    <pre id="answer">…</pre>
+  </section>
+
+  <section class="wide">
+    <h2>Recent events</h2>
+    <div class="scroll">
+      <table class="events">
+        <thead><tr><th>When</th><th>Type</th><th>Placement</th><th>Item</th><th>Experiment / variant</th><th>Player</th><th>event_id</th></tr></thead>
+        <tbody id="events"><tr><td colspan="7" class="hint">No events yet</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const POSITIONS = ["top_right", "top_left", "bottom_right", "bottom_left"];
+  const $ = (id) => document.getElementById(id);
+
+  let saved = null;
+  let draft = null;
+  let version = null;
+  let fileText = "";
+  let dirty = false;
+  let rawTab = false;
+  let conflict = null;
+  let lastEventIds = new Set();
+  let firstPoll = true;
+
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "checked" || k === "value" || k === "disabled") el[k] = v;
+      else if (v !== undefined && v !== null) el.setAttribute(k, v);
+    }
+    for (const c of children.flat()) {
+      if (c === null || c === undefined || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+
+  async function api(path, body) {
+    const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    const res = await fetch(path, init);
+    let data = {};
+    try { data = await res.json(); } catch (e) { data = { error: "bad response" }; }
+    return { status: res.status, data };
+  }
+
+  function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+
+  function setDirty(value) {
+    dirty = value;
+    $("dirty").classList.toggle("hidden", !dirty);
+    $("save").disabled = !dirty;
+    $("discard").disabled = !dirty;
+  }
+
+  function touched() {
+    setDirty(JSON.stringify(draft) !== JSON.stringify(saved));
+  }
+
+  function setPath(obj, path, value) {
+    let o = obj;
+    for (let i = 0; i < path.length - 1; i++) {
+      if (o[path[i]] === undefined || o[path[i]] === null || typeof o[path[i]] !== "object") o[path[i]] = typeof path[i + 1] === "number" ? [] : {};
+      o = o[path[i]];
+    }
+    const last = path[path.length - 1];
+    if (value === undefined) delete o[last]; else o[last] = value;
+  }
+
+  function getPath(obj, path) {
+    return path.reduce((o, k) => (o === undefined || o === null ? undefined : o[k]), obj);
+  }
+
+  function numberField(label, path, opts) {
+    const o = opts || {};
+    const v = getPath(draft, path);
+    return h("label", { class: "f" }, label,
+      h("input", {
+        type: "number", step: o.step || "1", min: o.min, value: v === undefined ? "" : v, placeholder: o.placeholder || "",
+        oninput: (e) => {
+          const raw = e.target.value;
+          if (raw === "") setPath(draft, path, undefined);
+          else setPath(draft, path, o.step && o.step !== "1" ? parseFloat(raw) : parseInt(raw, 10));
+          touched();
+        }
+      }));
+  }
+
+  function textField(label, path, placeholder) {
+    const v = getPath(draft, path);
+    return h("label", { class: "f" }, label,
+      h("input", {
+        type: "text", value: v === undefined || v === null ? "" : v, placeholder: placeholder || "",
+        oninput: (e) => { setPath(draft, path, e.target.value); touched(); }
+      }));
+  }
+
+  function toggle(label, path, defaultValue) {
+    const v = getPath(draft, path);
+    return h("label", { class: "toggle" },
+      h("input", { type: "checkbox", checked: v === undefined ? defaultValue : !!v, onchange: (e) => { setPath(draft, path, e.target.checked); touched(); } }),
+      label);
+  }
+
+  function picture(url, cls) {
+    if (!url) return h("img", { class: cls, alt: "" });
+    return h("img", { class: cls, alt: "", src: url.split("{base}").join(location.origin), onerror: (e) => { e.target.removeAttribute("src"); } });
+  }
+
+  function renderForm() {
+    const root = $("form");
+    root.replaceChildren();
+    if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
+      root.append(h("p", { class: "hint" }, "promo.json is not a JSON object. Fix it in the Raw JSON tab."));
+      return;
+    }
+
+    root.append(
+      h("h3", {}, "Answer"),
+      h("div", { class: "grid" },
+        toggle("show", ["show"], false),
+        numberField("refresh_seconds (30–86400)", ["refresh_seconds"], { min: 0 }),
+        numberField("retry_seconds (10–3600)", ["retry_seconds"], { min: 0 })),
+      h("h3", {}, "Config"),
+      h("div", { class: "grid" },
+        toggle("enabled (kill switch)", ["config", "enabled"], false),
+        numberField("icon_after_level", ["config", "icon_after_level"], { min: 0 }),
+        numberField("close_delay_seconds (0–30)", ["config", "close_delay_seconds"], { step: "0.5", min: 0 }),
+        numberField("max_fullscreen_per_session", ["config", "max_fullscreen_per_session"], { min: 0 })));
+
+    root.append(renderExperiment(), renderItems());
+  }
+
+  function renderExperiment() {
+    const exp = getPath(draft, ["config", "experiment"]);
+    const wrap = h("div", {});
+    wrap.append(h("h3", {}, "A/B experiment"));
+    wrap.append(h("label", { class: "toggle", style: "padding-top:0;margin-bottom:8px" },
+      h("input", {
+        type: "checkbox", checked: !!exp, onchange: (e) => {
+          setPath(draft, ["config", "experiment"], e.target.checked
+            ? { id: "icon_position_test", variants: [{ name: "control", weight: 50, icon_position: "top_right" }, { name: "left", weight: 50, icon_position: "top_left" }] }
+            : null);
+          touched(); renderForm();
+        }
+      }), "Run an experiment"));
+    if (!exp) return wrap;
+
+    wrap.append(h("div", { class: "grid", style: "margin-bottom:8px" }, textField("experiment id", ["config", "experiment", "id"])));
+    const variants = Array.isArray(exp.variants) ? exp.variants : (exp.variants = []);
+    const total = () => variants.reduce((s, v) => s + (Number.isInteger(v.weight) && v.weight > 0 ? v.weight : 0), 0);
+    const shares = [];
+    const share = (v) => { const t = total(); return t > 0 && v.weight > 0 ? Math.round(v.weight * 100 / t) + "%" : "—"; };
+    const updateShares = () => shares.forEach(([cell, v]) => { cell.textContent = share(v); });
+
+    const rows = variants.map((v, i) => {
+      const cell = h("td", {}, share(v));
+      shares.push([cell, v]);
+      return h("tr", {},
+        h("td", {}, h("input", { type: "text", value: v.name || "", oninput: (e) => { v.name = e.target.value; touched(); } })),
+        h("td", {}, h("input", { type: "number", min: 0, value: v.weight === undefined ? "" : v.weight, oninput: (e) => {
+          if (e.target.value === "") delete v.weight; else v.weight = parseInt(e.target.value, 10);
+          updateShares(); touched();
+        } })),
+        h("td", {}, h("select", { onchange: (e) => { v.icon_position = e.target.value; touched(); } },
+          POSITIONS.concat(POSITIONS.includes(v.icon_position) || !v.icon_position ? [] : [v.icon_position])
+            .map((p) => h("option", { value: p, selected: (v.icon_position || "top_right") === p ? "" : null }, p)))),
+        cell,
+        h("td", {}, h("button", { class: "small danger", title: "Remove variant", onclick: () => { variants.splice(i, 1); touched(); renderForm(); } }, "✕")));
+    });
+
+    wrap.append(h("div", { class: "scroll" }, h("table", { class: "variants" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Variant"), h("th", {}, "Weight"), h("th", {}, "Icon position"), h("th", {}, "Share"), h("th", {}))),
+      h("tbody", {}, rows))));
+    wrap.append(h("button", { class: "small", style: "margin-top:8px", onclick: () => {
+      variants.push({ name: "variant_" + (variants.length + 1), weight: 50, icon_position: "top_right" }); touched(); renderForm();
+    } }, "+ Add variant"));
+    return wrap;
+  }
+
+  function renderItems() {
+    const wrap = h("div", {});
+    wrap.append(h("h3", {}, "Promoted games (first one not installed is shown)"));
+    if (!Array.isArray(draft.items)) draft.items = [];
+    const items = draft.items;
+
+    items.forEach((item, i) => {
+      if (!item || typeof item !== "object") {
+        wrap.append(h("p", { class: "notice bad" }, "items[" + i + "] is not an object. Edit it in Raw JSON."));
+        return;
+      }
+      if (!Array.isArray(item.creatives) || item.creatives.length === 0) item.creatives = [{ url: "", kind: "still" }];
+      const iconImg = picture(item.icon_url, "");
+      const creativeImg = picture(item.creatives[0].url, "creative");
+      const move = (to) => { const [it] = items.splice(i, 1); items.splice(to, 0, it); touched(); renderForm(); };
+
+      const urlField = (label, obj, key, img) => h("label", { class: "f" }, label,
+        h("input", { type: "text", value: obj[key] || "", oninput: (e) => {
+          obj[key] = e.target.value; touched();
+          if (e.target.value) img.src = e.target.value.split("{base}").join(location.origin); else img.removeAttribute("src");
+        } }));
+
+      wrap.append(h("div", { class: "item" },
+        h("div", { class: "head" },
+          h("b", {}, "#" + (i + 1) + " " + (item.name || "untitled")),
+          h("button", { class: "small", disabled: i === 0, title: "Move up", onclick: () => move(i - 1) }, "↑"),
+          h("button", { class: "small", disabled: i === items.length - 1, title: "Move down", onclick: () => move(i + 1) }, "↓"),
+          h("button", { class: "small danger", onclick: () => { items.splice(i, 1); touched(); renderForm(); } }, "Remove")),
+        h("div", { class: "pics" }, iconImg, creativeImg),
+        h("div", { class: "grid" },
+          numberField("id", ["items", i, "id"]),
+          textField("name", ["items", i, "name"]),
+          textField("store_id (Android package)", ["items", i, "store_id"], "com.example.game"),
+          numberField("app_store_id (iOS)", ["items", i, "app_store_id"], { min: 0 }),
+          textField("store_url", ["items", i, "store_url"], "https://play.google.com/store/apps/details?id=…"),
+          urlField("icon_url", item, "icon_url", iconImg),
+          urlField("creative url (still)", item.creatives[0], "url", creativeImg))));
+    });
+
+    wrap.append(h("button", { class: "small", onclick: () => {
+      const nextId = items.reduce((m, it) => Math.max(m, it && Number.isInteger(it.id) ? it.id : 0), 0) + 1;
+      items.push({
+        id: nextId, name: "New game", store_id: "com.example.game" + nextId,
+        store_url: "https://play.google.com/store/apps/details?id=com.example.game" + nextId,
+        app_store_id: 0, icon_url: "{base}/static/bubble-icon.png",
+        creatives: [{ url: "{base}/static/bubble-landscape.png", kind: "still" }]
+      });
+      touched(); renderForm();
+    } }, "+ Add game"));
+    return wrap;
+  }
+
+  function notice(kind, title, list, ...extra) {
+    return h("div", { class: "notice " + kind }, h("b", {}, title), ...extra,
+      list && list.length ? h("ul", {}, list.map((t) => h("li", {}, t))) : null);
+  }
+
+  let fileState = { error: null, warnings: [] };
+  let saveMessage = null;
+
+  function renderNotices() {
+    const root = $("notices");
+    root.replaceChildren();
+    if (conflict) {
+      root.append(notice("warn", "promo.json changed on disk while you were editing.", null,
+        h("button", { class: "small", onclick: () => { loadFrom(conflict); conflict = null; renderNotices(); } }, "Load the file"),
+        h("button", { class: "small", onclick: () => save(true) }, "Overwrite with mine")));
+    }
+    if (saveMessage) root.append(saveMessage);
+    if (!dirty && fileState.error) root.append(notice("bad", "The saved promo.json is broken, so games get HTTP 500:", [fileState.error]));
+    if (!dirty && !saveMessage && fileState.warnings.length) root.append(notice("warn", "The plug-in will adjust these values:", fileState.warnings));
+  }
+
+  function loadFrom(promo) {
+    version = promo.version;
+    fileState = { error: promo.error, warnings: promo.warnings || [] };
+    saved = promo.data;
+    draft = clone(saved);
+    fileText = promo.text || "";
+    $("raw").value = fileText;
+    setDirty(false);
+    if (promo.data === null) showRaw(true); else if (rawTab) $("raw").value = JSON.stringify(draft, null, 2);
+    renderForm();
+    renderNotices();
+  }
+
+  function showRaw(on) {
+    if (on === rawTab) return true;
+    if (on) {
+      $("raw").value = draft === null ? $("raw").value : JSON.stringify(draft, null, 2);
+    } else {
+      let parsed;
+      try { parsed = JSON.parse($("raw").value); } catch (e) {
+        saveMessage = notice("bad", "Raw JSON is not valid: " + e.message); renderNotices(); return false;
+      }
+      draft = parsed; saveMessage = null; touched(); renderForm(); renderNotices();
+    }
+    rawTab = on;
+    $("tab-raw").classList.toggle("on", on);
+    $("tab-form").classList.toggle("on", !on);
+    $("raw").classList.toggle("hidden", !on);
+    $("form").classList.toggle("hidden", on);
+    return true;
+  }
+
+  async function save(force) {
+    if (rawTab) {
+      try { draft = JSON.parse($("raw").value); } catch (e) {
+        saveMessage = notice("bad", "Raw JSON is not valid: " + e.message); renderNotices(); return;
+      }
+    }
+    $("save").disabled = true;
+    $("save-status").textContent = "Saving…";
+    const { status, data } = await api("/admin/promo", { promo: draft, version: force ? null : version });
+    $("save-status").textContent = "";
+    if (status === 200) {
+      conflict = null;
+      version = data.version;
+      saved = clone(draft);
+      fileState = { error: null, warnings: data.warnings || [] };
+      setDirty(false);
+      saveMessage = notice(data.warnings && data.warnings.length ? "warn" : "ok",
+        data.warnings && data.warnings.length ? "Saved. The plug-in will adjust these values:" : "Saved. Games get the new settings on their next refresh.",
+        data.warnings);
+      if (rawTab) $("raw").value = JSON.stringify(draft, null, 2);
+      renderNotices();
+      poll();
+    } else if (status === 409) {
+      const state = await api("/admin/state");
+      conflict = state.data.promo;
+      saveMessage = null;
+      setDirty(true);
+      renderNotices();
+    } else {
+      saveMessage = notice("bad", data.error || "Save failed", data.errors);
+      setDirty(true);
+      renderNotices();
+    }
+  }
+
+  function renderModes(state) {
+    const root = $("modes");
+    root.replaceChildren(...state.modes.map((m) =>
+      h("button", { class: "mode" + (m.name === state.mode ? " on" : ""), onclick: async () => {
+        const r = await api("/admin/mode", { mode: m.name });
+        if (r.status === 200) poll();
+      } }, h("b", {}, m.name), h("span", {}, m.text))));
+    if (document.activeElement !== $("slow")) $("slow").value = state.slow_seconds;
+  }
+
+  function time(ts) {
+    const d = new Date(ts * 1000);
+    return isNaN(d) ? String(ts) : d.toLocaleTimeString();
+  }
+
+  function renderEvents(recent) {
+    const body = $("events");
+    if (!recent.length) {
+      body.replaceChildren(h("tr", {}, h("td", { colspan: 7, class: "hint" }, "No events yet")));
+      lastEventIds = new Set();
+      return;
+    }
+    const ids = new Set(recent.map((e) => e.event_id));
+    body.replaceChildren(...recent.map((e) => h("tr", { class: !firstPoll && !lastEventIds.has(e.event_id) ? "new" : "" },
+      h("td", {}, time(e.ts)),
+      h("td", {}, h("span", { class: "pill " + e.type }, e.type)),
+      h("td", {}, e.placement || "—"),
+      h("td", {}, e.target_id),
+      h("td", {}, (e.experiment_id || "—") + " / " + (e.variant || "—")),
+      h("td", { title: e.player }, String(e.player).slice(0, 8)),
+      h("td", { title: e.event_id }, h("code", {}, String(e.event_id).slice(0, 8))))));
+    lastEventIds = ids;
+  }
+
+  let polling = false;
+  async function poll() {
+    if (polling) return;
+    polling = true;
+    try {
+      const { status, data } = await api("/admin/state");
+      if (status !== 200) throw new Error("HTTP " + status);
+      $("dot").classList.remove("off");
+      $("live").textContent = "live";
+      $("c-promo").textContent = data.counts.promo_requests;
+      $("c-events").textContent = data.counts.events;
+      $("c-dups").textContent = data.counts.duplicates;
+      renderModes(data);
+      renderEvents(data.recent);
+      $("answer").textContent = JSON.stringify(data.answer, null, 2);
+
+      if (version === null) {
+        loadFrom(data.promo);
+      } else if (data.promo.version !== version) {
+        if (dirty) {
+          if (!conflict || conflict.version !== data.promo.version) { conflict = data.promo; renderNotices(); }
+        } else {
+          loadFrom(data.promo);
+          saveMessage = fileState.warnings.length
+            ? notice("warn", "promo.json changed on disk and was reloaded. The plug-in will adjust these values:", fileState.warnings)
+            : notice("ok", "promo.json changed on disk and was reloaded.");
+          renderNotices();
+        }
+      }
+      firstPoll = false;
+    } catch (e) {
+      $("dot").classList.add("off");
+      $("live").textContent = "server not reachable";
+    } finally {
+      polling = false;
+    }
+  }
+
+  $("save").addEventListener("click", () => save(false));
+  $("discard").addEventListener("click", () => {
+    draft = clone(saved); conflict = null; saveMessage = null;
+    if (rawTab) $("raw").value = draft === null ? fileText : JSON.stringify(draft, null, 2);
+    setDirty(false); renderForm(); renderNotices();
+  });
+  $("raw").addEventListener("input", () => {
+    let parsed;
+    try { parsed = JSON.parse($("raw").value); } catch (e) { setDirty(true); return; }
+    draft = parsed; touched();
+  });
+  $("tab-form").addEventListener("click", () => showRaw(false));
+  $("tab-raw").addEventListener("click", () => showRaw(true));
+  $("reset").addEventListener("click", async () => { await api("/admin/reset", {}); poll(); });
+  $("slow-save").addEventListener("click", async () => {
+    const r = await api("/admin/slow", { seconds: parseFloat($("slow").value) });
+    if (r.status !== 200) alert(r.data.error);
+    $("slow").blur(); poll();
+  });
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  poll();
+  setInterval(() => { if (!document.hidden) poll(); }, 2000);
+})();
+</script>
+</body>
+</html>
