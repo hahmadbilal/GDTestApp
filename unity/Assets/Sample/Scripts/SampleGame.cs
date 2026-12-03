@@ -14,8 +14,11 @@ namespace GameDistrict.Promo.Sample
         private static readonly Color Background = new Color32(0x1E, 0x27, 0x3A, 0xFF);
         private static readonly Color Accent = new Color32(0xF5, 0xA6, 0x23, 0xFF);
         private static readonly Color ButtonColor = new Color32(0x3A, 0x4A, 0x6B, 0xFF);
+        private const float KeyboardGap = 40f;
 
         private Font _font;
+        private Canvas _canvas;
+        private RectTransform _content;
         private RectTransform _spinner;
         private Text _levelLabel;
         private Text _stateLabel;
@@ -52,6 +55,7 @@ namespace GameDistrict.Promo.Sample
         private void Update()
         {
             _spinner.Rotate(0f, 0f, -120f * Time.deltaTime);
+            KeepUrlFieldAboveKeyboard();
 
             _fpsFrames++;
             _fpsTimer += Time.unscaledDeltaTime;
@@ -75,6 +79,25 @@ namespace GameDistrict.Promo.Sample
             Time.timeScale = 1f;
             AudioListener.pause = false;
             _stateLabel.text = "Playing";
+        }
+
+        // The game view does not resize for the soft keyboard, so the UI is lifted until the field clears it.
+        private void KeepUrlFieldAboveKeyboard()
+        {
+            var lift = 0f;
+            if (_urlField.isFocused && TouchScreenKeyboard.isSupported)
+            {
+                var keyboardHeight = TouchScreenKeyboard.area.height;
+                // Some devices report no area while the keyboard animates in; assume a typical keyboard until they do.
+                if (keyboardHeight <= 0f) keyboardHeight = Screen.height * 0.42f;
+                var field = (RectTransform)_urlField.transform;
+                var fieldBottom = field.anchoredPosition.y - field.sizeDelta.y * 0.5f;
+                lift = Mathf.Max(0f, keyboardHeight / _canvas.scaleFactor + KeyboardGap - fieldBottom);
+            }
+
+            var position = _content.anchoredPosition;
+            position.y = Mathf.Lerp(position.y, lift, 1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
+            _content.anchoredPosition = position;
         }
 
         private void ChangeLevel(int delta)
@@ -103,7 +126,10 @@ namespace GameDistrict.Promo.Sample
             scaler.referenceResolution = new Vector2(1080f, 1920f);
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
-            var root = (RectTransform)canvasGo.transform;
+            _canvas = canvas;
+            _content = Rect("Content", canvasGo.transform, Vector2.zero, Vector2.zero, Vector2.zero);
+            _content.anchorMax = Vector2.one;
+            var root = _content;
 
             var title = Label(root, "GD Promo sample", 64, new Vector2(0.5f, 1f), new Vector2(0f, -220f), new Vector2(800f, 90f));
             title.color = Accent;
