@@ -46,9 +46,9 @@ class FakeServerTest(unittest.TestCase):
             setattr(fake_server, name, value)
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def request(self, method, path, body=None, raw=None):
+    def request(self, method, path, body=None, raw=None, headers=None):
         data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-        req = urllib.request.Request(self.base + path, data=data, method=method, headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers={"Content-Type": "application/json", **(headers or {})})
         try:
             with urllib.request.urlopen(req, timeout=5) as resp:
                 return resp.status, resp.read()
@@ -69,6 +69,12 @@ class FakeServerTest(unittest.TestCase):
         item = answer["items"][0]
         self.assertTrue(item["icon_url"].startswith(self.base + "/static/"))
         self.assertNotIn("{base}", body.decode())
+
+    def test_promo_urls_follow_forwarded_https(self):
+        status, body = self.request("POST", "/v1/promo", {"app_key": "k", "player": "p", "installed": [], "level": 0},
+                                    headers={"Host": "gdpromo.onrender.com", "X-Forwarded-Proto": "https"})
+        self.assertEqual(200, status)
+        self.assertTrue(json.loads(body)["items"][0]["icon_url"].startswith("https://gdpromo.onrender.com/static/"))
 
     def test_promo_file_is_reread(self):
         with open(self.promo_file, encoding="utf-8") as f:

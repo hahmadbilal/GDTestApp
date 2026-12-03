@@ -136,7 +136,9 @@ def make_handler(state, pictures):
 
         def base_url(self):
             host = self.headers.get("Host") or "%s:%d" % self.server.server_address[:2]
-            return "http://" + host
+            # Hosts like Render end HTTPS at their proxy and forward plain HTTP.
+            scheme = "https" if self.headers.get("X-Forwarded-Proto") == "https" else "http"
+            return scheme + "://" + host
 
         def send(self, status, body, content_type="application/json"):
             data = body if isinstance(body, bytes) else body.encode("utf-8")
