@@ -128,6 +128,28 @@ class FakeServerTest(unittest.TestCase):
         self.assertEqual(1, self.state.counts["events"])
         self.assertEqual(1, self.state.counts["duplicates"])
 
+    def test_error_event_accepted_with_reason(self):
+        status, _ = self.request("POST", "/v1/events", event("err-1", type="error", reason="http_500", target_id=0))
+        self.assertEqual(200, status)
+        self.assertEqual(1, self.state.counts["events"])
+        self.assertEqual(1, self.state.counts["errors"])
+        self.assertEqual("http_500", self.state.recent_events[0]["reason"])
+
+    def test_error_event_needs_a_reason(self):
+        for reason in (None, "", 5):
+            body = event("err-x", type="error")
+            if reason is not None:
+                body["reason"] = reason
+            self.assertEqual(400, self.request("POST", "/v1/events", body)[0], body)
+        self.assertEqual(0, self.state.counts["events"])
+
+    def test_admin_state_counts_errors(self):
+        self.request("POST", "/v1/events", event("err-2", type="error", reason="timeout"))
+        self.request("POST", "/v1/events", event("ok-1"))
+        state = json.loads(self.request("GET", "/admin/state")[1])
+        self.assertEqual(1, state["counts"]["errors"])
+        self.assertEqual(2, state["counts"]["events"])
+
     def test_invalid_events_rejected(self):
         missing = event()
         del missing["variant"]
@@ -252,7 +274,7 @@ class FakeServerTest(unittest.TestCase):
         self.promo()
         self.assertEqual(200, self.request("POST", "/admin/reset", {})[0])
         state = self.admin_state()
-        self.assertEqual({"promo_requests": 0, "events": 0, "duplicates": 0}, state["counts"])
+        self.assertEqual({"promo_requests": 0, "events": 0, "errors": 0, "duplicates": 0}, state["counts"])
         self.assertEqual([], state["recent"])
 
     def test_invalid_promo_file(self):

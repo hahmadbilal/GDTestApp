@@ -48,7 +48,7 @@ MODES = {
     "show_false": "Answer show: false",
     "disabled": "Answer config.enabled: false",
 }
-EVENT_TYPES = {"seen", "tapped", "closed"}
+EVENT_TYPES = {"seen", "tapped", "closed", "error"}
 REQUIRED_EVENT_FIELDS = ("app_key", "player", "type", "target_id", "experiment_id", "variant", "event_id", "ts")
 ICON_POSITIONS = ("top_right", "top_left", "bottom_right", "bottom_left")
 MAX_SLOW_SECONDS = 120
@@ -61,7 +61,7 @@ class State:
         self.slow_seconds = slow_seconds
         self.seen_event_ids = set()
         self.recent_events = deque(maxlen=30)
-        self.counts = {"promo_requests": 0, "events": 0, "duplicates": 0}
+        self.counts = {"promo_requests": 0, "events": 0, "errors": 0, "duplicates": 0}
 
 
 
@@ -134,6 +134,8 @@ def validate_event(event):
         return "unknown type " + str(event["type"])
     if not event["event_id"]:
         return "empty event_id"
+    if event["type"] == "error" and not (isinstance(event.get("reason"), str) and event["reason"]):
+        return "error event needs a reason"
     return None
 
 
@@ -384,11 +386,14 @@ def make_handler(state, pictures):
                 else:
                     state.seen_event_ids.add(event["event_id"])
                     state.counts["events"] += 1
+                    if event["type"] == "error":
+                        state.counts["errors"] += 1
                     state.recent_events.appendleft(event)
                     with open(EVENTS_LOG, "a", encoding="utf-8") as log:
                         log.write(json.dumps(event) + "\n")
             print("  event %s%s: %s target=%s variant=%s/%s" % (
-                event["type"], " (duplicate, dropped)" if duplicate else "", event.get("placement", ""),
+                event["type"], " (duplicate, dropped)" if duplicate else "",
+                event.get("reason") if event["type"] == "error" else event.get("placement", ""),
                 event["target_id"], event["experiment_id"], event["variant"]))
             self.send(200, json.dumps({"ok": True, "duplicate": duplicate}))
 
