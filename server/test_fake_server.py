@@ -72,9 +72,9 @@ class FakeServerTest(unittest.TestCase):
 
     def test_promo_urls_follow_forwarded_https(self):
         status, body = self.request("POST", "/v1/promo", {"app_key": "k", "player": "p", "installed": [], "level": 0},
-                                    headers={"Host": "gdpromo.onrender.com", "X-Forwarded-Proto": "https"})
+                                    headers={"Host": "example.trycloudflare.com", "X-Forwarded-Proto": "https"})
         self.assertEqual(200, status)
-        self.assertTrue(json.loads(body)["items"][0]["icon_url"].startswith("https://gdpromo.onrender.com/static/"))
+        self.assertTrue(json.loads(body)["items"][0]["icon_url"].startswith("https://example.trycloudflare.com/static/"))
 
     def test_promo_file_is_reread(self):
         with open(self.promo_file, encoding="utf-8") as f:

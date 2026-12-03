@@ -299,7 +299,7 @@ def make_handler(state, pictures):
 
         def base_url(self):
             host = self.headers.get("Host") or "%s:%d" % self.server.server_address[:2]
-            # Hosts like Render end HTTPS at their proxy and forward plain HTTP.
+            # A Cloudflare tunnel ends HTTPS at Cloudflare and forwards plain HTTP.
             scheme = "https" if self.headers.get("X-Forwarded-Proto") == "https" else "http"
             return scheme + "://" + host
 
