@@ -1,72 +1,44 @@
-# Note: what I built and the decisions I made
+# What I built and why
 
-Unity version used: **6000.6.11f1**. Android test device: **Samsung Galaxy A57 (SM-A576B)**.
+I used **Unity 6000.6.11f1** and tested the Android sample on a **Samsung Galaxy A57 (SM-A576B)**.
 
-## Finished
+## What's finished
 
-- **Part A**, all of sections 0–7:
-  - The game-facing API: `Init`, `SetLevel`, `OnPromoOpened` and `OnPromoClosed`.
-  - The promo request and its refresh.
-  - The round icon, placed by A/B variant and gated by level.
-  - The full-screen promo: the picture fits inside the screen and is never stretched. A Close countdown, then an Install button.
-  - The per-session cap with the 30-minute session rule.
-  - Remote config.
-  - Sticky A/B assignment.
-  - Events kept on disk and sent at least once, with deduplication by `event_id`.
-- **Native Android part:** a dependency-free Java `.aar` with the installed check (Android 11+ `<queries>`) and Play Store opening, with a web fallback. It has unit tests.
-- **Sample and server:**
-  - A sample scene with a server URL field.
-  - A one-click APK build.
-  - A fake server with every failure mode from section 7, switchable from a web page.
-- **EditMode tests** for parsing, defaults, clamping, A/B split, sessions, backoff and the event queue.
-- **iOS (Part B2 plan, then built):** `canOpenURL` installed check, the App Store sheet with a web fallback, the `LSApplicationQueriesSchemes` post-build step and a privacy manifest. Tested on the iOS Simulator only.
-- **Docs:** integration guide, iOS plan (B2) and Part C answers.
+The plug-in handles server requests, remote settings, the level-gated icon, full-screen promos, sticky A/B assignment and session limits. The game uses `Init`, `SetLevel`, `OnPromoOpened` and `OnPromoClosed`; it stays responsible for pausing and resuming its own gameplay.
 
-## Not finished
+The native Android library checks our known game packages and opens Google Play, with a web fallback. The sample has an editable server URL, and the fake server lets me switch failure modes and settings while the app runs. Events are saved locally and retried with the same `event_id`; the server drops duplicates.
 
-- **No automated play-mode tests.** The UI and the runner are covered by manual testing against the fake server only.
-- **No visual polish.** There are no animations, and only `still` creatives are supported. Other kinds of creative are skipped.
+The [test results](process/06-TEST-RESULTS.md) record **138 passing tests**, including 37 PlayMode tests. The [phone screenshots and captioned demo](proof/README.md) show the promo flow, server failures, recovery and live setting changes. The APK and Unity package are available in [v0.1.0](https://github.com/hahmadbilal/GDTestApp/releases/tag/v0.1.0).
 
-## Next, with more time
+I also built the iOS native bridge and store fallback. I'm primarily an Android engineer: I tested that flow on the Simulator, but the actual App Store screen and installed-game detection still need a real iPhone.
 
-1. PlayMode tests that drive the runner against an in-process fake server, covering every failure mode.
-2. A CI job that builds the `.aar`, runs both test suites and builds the APK on Unity 2020.3 and Unity 6.
-3. Batched event upload (one request for many events) and gzip.
-4. A remote kill switch per SDK version, sent in the promo answer.
+## What still needs work
 
-## Decisions on the open cases (section 4)
+Some Android checks remain unverified on the phone: the installed-game request contents, offline-at-launch behaviour and server-URL persistence after restart. The UI is basic and supports only still images. A Kids-category parental gate and install attribution are not implemented.
 
-| Case | Decision | Why |
-| --- | --- | --- |
-| `show: true` with `enabled: false` | Off. `enabled: false` wins: nothing shown (an open full-screen promo closes at once), no events sent, next request at `refresh_seconds`. Other setting changes that arrive while the promo is open wait until it closes. | `enabled` is the kill switch. A kill switch that another field can override is not one. |
-| Weights not adding to 100 | Weights are relative. 30/30 is 50/50 and 1/3 is 25/75. Variants with weight ≤ 0, no name or a repeated name are dropped. | Never fail the whole answer over arithmetic. The intent of the weights is clear. |
-| No experiment, or no usable variant | No experiment: icon top right, events carry empty `experiment_id` and `variant`. | Empty strings keep the event format the same, and the server can tell "not in a test". |
-| Unknown `icon_position` | `top_right`. | It is the `control` position in the sample. |
-| Missing `config` or missing fields | Defaults: enabled, level 0, close delay 3 s, 1 full-screen per session, refresh 300 s, retry 60 s. | Safe defaults. One full-screen per session errs on the side of the player. |
-| Out-of-range numbers | Clamped: refresh 30 s–24 h, retry 10 s–1 h, close delay 0–30 s, cap ≤ 100. | A typo on the server (`refresh_seconds: 1`) must not turn millions of phones into a DDoS. |
-| Items | The first item that can be shown and is not already installed. An item needs a valid package name, an http(s) icon and a `still` creative. | The server orders items; the plug-in only skips what it cannot show. |
-| Cap reached for the session | The icon hides too. | The icon only leads to the full-screen promo. An icon that does nothing on tap is a broken button. |
-| Variant stickiness | The variant is stored per experiment id, so later weight edits do not move existing players. A new id places everyone again. | Moving players mid-test would mix their data across variants. |
+With more time, I'd finish those device checks, add CI across the supported Unity versions, batch event uploads and make the kill switch target specific SDK versions.
 
-## Decisions on failures (section 7)
+## Decisions on remote settings
 
-- **Time-outs:** the promo request has 5 s, events 10 s, pictures 15 s.
-  - A 10 s slow server therefore counts as a failure, and the player sees no promo.
-  - Everything runs in coroutines with `UnityWebRequest`, so nothing waits on the main thread.
-- **Retries:** after a failure the next promo request waits `retry_seconds`, doubling with every further failure up to 15 min, with ±20 % jitter.
-  - Events retry from 5 s up to 10 min the same way.
-  - Jitter stops a fleet of phones from hitting a server that has just recovered in the same second.
-- **What counts as failure:** an HTTP error, a time-out, a body over 256 KB, a body that is not a JSON object, or broken JSON. Pictures that fail to load (404, not an image, larger than 4096 px) mean nothing is shown, never a half-drawn promo. A 4xx on an event other than 408/429 drops that event, because it would fail forever.
-- **Error events (beyond the brief):** when a promo cannot be shown, the plug-in queues an `error` event with a `reason` (`timeout`, `offline`, `http_<status>`, `bad_answer`, `missing_images`). Each reason is sent once per session, so a failing server is not flooded by retries. It uses the same queue as other events, so errors from an offline phone arrive once it is back online; a server that is down is better seen in its own logs.
-- **Last good answer:** kept in memory for two refresh periods, so a single missed refresh does not make the icon flicker. After that the icon hides. It is **not** saved to disk, so a phone that is offline at launch shows nothing, as the brief asks.
-- **Defensive code:**
-  - Every public call, every coroutine step and every native call is wrapped in try/catch.
-  - The game's own event handlers are called one by one, so a throwing handler cannot break the plug-in.
-  - A watchdog restarts the fetch loop if it ever stalls.
-- **The server URL** in the sample APK is a text field. It is saved on the device and applied without a restart.
+| Case | My choice |
+| --- | --- |
+| `show: true`, but `enabled: false` | Disable wins. Hide the icon, close any open promo, pause event sending and wait until the next refresh. Other setting changes wait until the promo closes. |
+| Weights don't total 100 | Treat them as relative weights: 30/30 gives a 50/50 split. Drop invalid or duplicate variants. |
+| No usable experiment | Put the icon top-right and send empty experiment/variant values. An unknown position also falls back to top-right. |
+| Missing settings | Use defaults: level 0, close delay 3 s, one full-screen per session, refresh 300 s and retry 60 s. |
+| Bad numbers | Clamp refresh to 30 s–24 h, retry to 10 s–1 h, close delay to 0–30 s and the session cap to 100. |
+| Choosing an item | Use the first valid, uninstalled item in the server's order. Skip unsupported creatives; iOS also needs an `app_store_id`. |
+| Session cap reached | Hide the icon too, so it doesn't become a button that does nothing. |
+| Experiment weights change | Keep existing assignments. A new experiment ID assigns players again. |
 
-## Checking that the A/B split is really 50/50 (section 5)
+## When something fails
 
-- Count distinct players per variant from the first event each player sends in the experiment, and run a chi-square goodness-of-fit test (a "sample ratio mismatch" check) against the configured weights. A p-value below about 0.001 means the split is broken, not unlucky.
-- Repeat the check by app version, country and day. A mismatch that shows up in only one slice points to the cause, for example an old SDK version or one game.
-- Events only start once a player reaches `icon_after_level`, so this check covers players who reached that level. To cover every assigned player, I would add the variant to the `/v1/promo` request.
+Requests run through `UnityWebRequest` coroutines. Timeouts are **5 s for promos, 10 s for events and 15 s for images**. Failed promo requests retry with exponential backoff, capped at 15 minutes, with ±20% jitter; events retry from 5 seconds up to 10 minutes.
+
+Bad responses or missing images don't leave a half-loaded promo on screen. Responses over 256 KB and images over 4096 pixels are rejected. Permanent event errors (4xx except 408/429) are dropped; temporary failures stay queued. An `error` event records each failure reason once per session.
+
+I keep the last valid answer in memory for two refresh periods, then hide the promo. Nothing is cached to disk, so an offline launch shows no promo. Game callbacks are isolated, and a watchdog replaces stalled fetches and ignores their late answers.
+
+## How I'd check the A/B split
+
+I'd count each player once per experiment and compare the totals with the configured weights using a sample-ratio check. A very small p-value would prompt investigation, rather than prove the assignment is broken. I'd also compare results by game, version and day. Current events only cover players eligible to see a promo; checking every assignment would need separate assignment reporting.
