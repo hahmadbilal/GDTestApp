@@ -11,6 +11,22 @@ Captured on 3 Dec 2026 from `main` at `acb9b76`.
 
 The phone's player was placed in the `left` variant of the `icon_position_test` experiment, so the icon shows top-left.
 
+## Video
+
+**[20-demo-video.mp4](20-demo-video.mp4)** — 3 min 39 s, 1920×1080, no sound. The phone's screen recording is on the left; the right side says what is being shown, the server's mode and the plug-in's log lines.
+
+[<img src="20-demo-video-poster.png" width="720">](20-demo-video.mp4)
+
+1. Promo working: level gate, full-screen promo with Close countdown, Install opens Google Play, session cap
+2. Server failures: slow, HTTP 500, broken JSON, missing pictures — no promo, game keeps running at 60 FPS
+3. Server down, then started again: the promo comes back by itself, without restarting the game
+4. A setting changed on the server: the icon moves from top-left to bottom-left on the next refresh, no rebuild
+5. Kill switch (`enabled: false`): the promo is switched off on the next refresh
+6. Events on the server, including `error` events and a dropped duplicate
+7. Automated test totals
+
+Waiting for the next refresh is sped up (2× or 4×, marked on screen); everything else is real time.
+
 ## 1. Promo working
 
 | Level 0: no icon | Level 3: icon appears | Promo opens, Close counts down | Close available |
@@ -100,4 +116,4 @@ From [../process/06-TEST-RESULTS.md](../process/06-TEST-RESULTS.md):
 
 - **iPhone:** iOS was built and checked on the Simulator only; the in-game App Store sheet needs a real iPhone.
 - **Phone offline at launch:** covered by PlayMode tests, not captured on the phone.
-- **The 3–5 minute narrated video** the brief asks for still needs recording; the captures and the kill-switch clip above can guide it.
+- **Narration:** the video has on-screen captions but no voice-over.
