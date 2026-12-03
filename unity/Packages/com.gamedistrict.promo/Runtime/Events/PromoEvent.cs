@@ -8,6 +8,7 @@ namespace GameDistrict.Promo.Events
         public const string Seen = "seen";
         public const string Tapped = "tapped";
         public const string Closed = "closed";
+        public const string Error = "error";
     }
 
     internal static class Placements
@@ -29,6 +30,7 @@ namespace GameDistrict.Promo.Events
         public string event_id;
         public long ts;
         public string placement;
+        public string reason;
     }
 
     [Serializable]

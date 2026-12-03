@@ -33,6 +33,7 @@ namespace GameDistrict.Promo.PlayModeTests
             public string event_id;
             public long ts;
             public string placement;
+            public string reason;
         }
 
         private TestPromoServer _server;
@@ -99,6 +100,23 @@ namespace GameDistrict.Promo.PlayModeTests
             while (Time.realtimeSinceStartup < until)
             {
                 Assert.IsFalse(condition(), what);
+                yield return null;
+            }
+        }
+
+        // A refresh asked for while a request is in flight is replaced by that request's own retry time.
+        private static IEnumerator RefreshUntil(Func<bool> condition, string what, float seconds = 10f)
+        {
+            var until = Time.realtimeSinceStartup + seconds;
+            var nextRefresh = 0f;
+            while (!condition())
+            {
+                if (Time.realtimeSinceStartup > until) Assert.Fail("Timed out waiting for " + what);
+                if (Time.realtimeSinceStartup >= nextRefresh)
+                {
+                    Runner.RefreshNow();
+                    nextRefresh = Time.realtimeSinceStartup + 0.5f;
+                }
                 yield return null;
             }
         }
@@ -226,6 +244,75 @@ namespace GameDistrict.Promo.PlayModeTests
             Start();
             yield return WaitFor(() => _server.StaticRequestCount >= 1, "picture request");
             yield return StaysFalse(IconVisible, "icon shown without pictures", 3f);
+        }
+
+        [UnityTest]
+        public IEnumerator ServerErrorIsReportedAsErrorEvent()
+        {
+            _server.PromoStatus = 500;
+            Start();
+            yield return WaitFor(() => Events("error").Count == 1, "error event");
+            var e = Events("error")[0];
+            Assert.AreEqual("http_500", e.reason);
+            Assert.AreEqual("test-key", e.app_key);
+            Assert.IsTrue(Guid.TryParse(e.event_id, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator BrokenAnswerIsReportedAsErrorEvent()
+        {
+            _server.PromoRawBody = "{\"show\": true, \"items\": [{\"id\": 4";
+            Start();
+            yield return WaitFor(() => Events("error").Count == 1, "error event");
+            Assert.AreEqual("bad_answer", Events("error")[0].reason);
+        }
+
+        [UnityTest]
+        public IEnumerator SlowServerIsReportedAsTimeout()
+        {
+            GDPromoRunner.PromoTimeoutSeconds = 1;
+            _server.PromoDelayMs = 3000;
+            _server.PromoDelayRequests = 1;
+            Start();
+            yield return WaitFor(() => Events("error").Count == 1, "error event");
+            Assert.AreEqual("timeout", Events("error")[0].reason);
+        }
+
+        [UnityTest]
+        public IEnumerator MissingPicturesAreReportedWithTheItem()
+        {
+            _server.MissingImages = true;
+            Start();
+            yield return WaitFor(() => Events("error").Count == 1, "error event");
+            var e = Events("error")[0];
+            Assert.AreEqual("missing_images", e.reason);
+            Assert.AreEqual(412, e.target_id);
+            Assert.AreEqual("icon_test", e.experiment_id);
+            Assert.AreEqual("control", e.variant);
+        }
+
+        [UnityTest]
+        public IEnumerator EachErrorIsReportedOncePerSession()
+        {
+            _server.PromoStatus = 500;
+            Start();
+            yield return WaitFor(() => Events("error").Count == 1, "first error event");
+
+            yield return RefreshUntil(() => _server.PromoRequestCount >= 3, "two more failed requests");
+            yield return StaysFalse(() => Events("error").Count > 1, "same error reported twice in a session", 1f);
+
+            Runner.SimulatePause(true);
+            _clock.UnixSeconds += 31 * 60;
+            Runner.SimulatePause(false);
+            yield return WaitFor(() => Events("error").Count == 2, "error reported again in a new session");
+        }
+
+        [UnityTest]
+        public IEnumerator WorkingServerSendsNoErrorEvents()
+        {
+            yield return ShowIcon();
+            yield return WaitFor(() => Events("seen", "icon").Count == 1, "seen event");
+            yield return StaysFalse(() => Events("error").Count > 0, "error event from a working server", 1f);
         }
 
         [UnityTest]

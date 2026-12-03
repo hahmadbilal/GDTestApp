@@ -11,10 +11,10 @@ Guiding rule: the plug-in must **never crash, freeze or slow down the game**, ev
 
 | Area | ✅ | ⚠️ | ❌ |
 | --- | --- | --- | --- |
-| Unity plug-in | 52 | 1 | 0 |
+| Unity plug-in | 53 | 1 | 0 |
 | Android | 5 | 1 | 0 |
 | iOS | 6 | 1 | 0 |
-| Server | 10 | 0 | 0 |
+| Server | 11 | 0 | 0 |
 | Deliverables | 4 | 1 | 1 |
 
 ---
@@ -75,6 +75,7 @@ Guiding rule: the plug-in must **never crash, freeze or slow down the game**, ev
 - **U-39** Events survive a lost connection: keep them and send them later. — ✅ queue on disk, atomic write, max 500
 - **U-40** Never block the game while sending. — ✅ coroutine, one event per request
 - **U-41** A resent event keeps the same `event_id` so the server can drop duplicates. — ✅ removed from queue only after server accepts
+- **U-54** *(added beyond the brief)* `error` — a promo could not be shown; carries a `reason` (`timeout`, `offline`, `http_<status>`, `bad_answer`, `missing_images`), sent at most once per reason per session. — ✅ `Events/ErrorReasons.cs`
 
 ### When things go wrong
 All six cases are handled in code (5 s promo timeout, backoff with jitter, last good answer kept for two refresh periods) and covered by PlayMode tests that run the real plug-in against a test server (TC-PM-03 to TC-PM-08).
@@ -135,6 +136,7 @@ Both options are done: the plan (B2) and a build (B1).
 - **S-8** Can point to pictures that do not exist. — ✅ mode `missing_images`
 - **S-9** A setting can be changed on the server and the plug-in follows it without a rebuild. — ✅ `promo.json` re-read on every request
 - **S-10** Most logic on the server; plug-in shows, follows settings and reports. — ✅
+- **S-11** *(added beyond the brief)* Accepts `error` events with a `reason` and shows them on `/admin`. — ✅
 
 ---
 

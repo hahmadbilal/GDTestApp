@@ -51,6 +51,12 @@ Each test case traces to an edge case (E-…, [03-ARCHITECTURE.md §12](03-ARCHI
 | TC-EM-28 | Permanent vs retryable failure | 400/404/422 permanent; 0/408/429/500/503 retryable | `EdgeCaseTests.OnlyClientErrorsArePermanent` | E-44, E-45 · U-41 | ✅ |
 | TC-EM-29 | Throwing game handler | first `OnPromoOpened` handler throws → second still runs, no exception escapes | `EdgeCaseTests.ThrowingHandlerDoesNotStopOthers` | E-37 · U-6 | ✅ |
 | TC-EM-30 | `SetLevel` before `Init` | level stored, no runner created, no throw | `EdgeCaseTests.SetLevelBeforeInitIsStored` | E-57 · U-12 | ✅ |
+| TC-EM-31 | Error reason: success | OK answer → no error | `ErrorReasonTests.SuccessIsNotAnError` | U-54 | ✅ |
+| TC-EM-32 | Error reason: no request | request never built → `no_request` | `ErrorReasonTests.MissingRequestIsReported` | U-54 | ✅ |
+| TC-EM-33 | Error reason: HTTP status | 500/503/404/302 → `http_<status>` | `ErrorReasonTests.HttpStatusIsInTheReason` | U-54 | ✅ |
+| TC-EM-34 | Error reason: timeout | no status, timeout message → `timeout` | `ErrorReasonTests.TimeoutWithoutStatusIsTimeout` | U-54 | ✅ |
+| TC-EM-35 | Error reason: offline | no status, other message → `offline` | `ErrorReasonTests.OtherFailuresWithoutStatusAreOffline` | U-54 | ✅ |
+| TC-EM-36 | Error reason: unreadable 200 | 200 that failed to read → `bad_answer` | `ErrorReasonTests.UnreadableOkAnswerIsBadAnswer` | U-54 | ✅ |
 
 ## 2. Unity plug-in — PlayMode (PM)
 
@@ -89,8 +95,14 @@ All PM tests: test server on `127.0.0.1:<random>`, fake native platform (no real
 | TC-PM-29 | Init twice | same values → one request; new URL → new server asked, old answer ignored | `RunnerPlayModeTests.InitTwiceIsSafe` | E-7, E-56 · U-5 | ✅ |
 | TC-PM-30 | Bad URL | `Init("k", "ftp://x")` → no request, no throw | `RunnerPlayModeTests.BadUrlIsIgnored` | E-55 · U-5 | ✅ |
 | TC-PM-31 | Stalled fetch | watchdog 1 s, first answer held 3 s → a new fetch starts; the late answer is ignored and starts no extra fetch | `RunnerPlayModeTests.AbandonedFetchAnswerIsIgnored` | E-9 · U-6 | ✅ |
+| TC-PM-32 | Error event: HTTP 500 | promo 500 → one `error` event, reason `http_500` | `RunnerPlayModeTests.ServerErrorIsReportedAsErrorEvent` | E-4 · U-54 | ✅ |
+| TC-PM-33 | Error event: broken JSON | cut-off body → reason `bad_answer` | `RunnerPlayModeTests.BrokenAnswerIsReportedAsErrorEvent` | E-3 · U-54 | ✅ |
+| TC-PM-34 | Error event: slow server | delay > timeout → reason `timeout` | `RunnerPlayModeTests.SlowServerIsReportedAsTimeout` | E-1 · U-54 | ✅ |
+| TC-PM-35 | Error event: missing pictures | 404 pictures → reason `missing_images`, item id, experiment and variant | `RunnerPlayModeTests.MissingPicturesAreReportedWithTheItem` | E-5b · U-54 | ✅ |
+| TC-PM-36 | Error once per session | repeated 500s → one `error` event; a new session reports it again | `RunnerPlayModeTests.EachErrorIsReportedOncePerSession` | U-54 | ✅ |
+| TC-PM-37 | No error when working | normal server → no `error` events | `RunnerPlayModeTests.WorkingServerSendsNoErrorEvents` | U-54 | ✅ |
 
-All 31 PlayMode tests pass (see [06-TEST-RESULTS.md](06-TEST-RESULTS.md)).
+All 37 PlayMode tests pass (see [06-TEST-RESULTS.md](06-TEST-RESULTS.md)).
 
 Not automated (reason): E-10 last-good-answer expiry needs about 65 s of waiting; covered by code review and the manual run in §5.
 
@@ -120,6 +132,9 @@ Not automated (reason): E-10 last-good-answer expiry needs about 65 s of waiting
 | TC-PY-10 | Pictures served, unknown → 404 | `test_static_pictures` | S-1 | ✅ |
 | TC-PY-11 | Admin switches mode, ignores unknown | `test_admin_mode_switch` | S-4–S-8 | ✅ |
 | TC-PY-12 | Invalid `promo.json` → 500, server keeps running | `test_invalid_promo_file` | S-1 | ✅ |
+| TC-PY-13 | `error` event with a reason accepted and counted | `test_error_event_accepted_with_reason` | S-11 | ✅ |
+| TC-PY-14 | `error` event without a text reason → 400 | `test_error_event_needs_a_reason` | S-11 | ✅ |
+| TC-PY-15 | `/admin/state` counts errors | `test_admin_state_counts_errors` | S-11 | ✅ |
 
 ## 5. Manual (MAN) — device and Simulator
 

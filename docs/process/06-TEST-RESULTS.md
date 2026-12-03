@@ -4,13 +4,13 @@ Run on 3 Dec 2026, macOS (Darwin 25.6), Unity 6000.6.11f1 in batch mode, Python 
 
 | Suite | Command | Result | Time |
 | --- | --- | --- | --- |
-| Fake server (PY) | `python3 -m unittest discover -s server` | **12 / 12 passed** | 6 s |
+| Fake server (PY) | `python3 -m unittest discover -s server` | **27 / 27 passed** | 14 s |
 | Android library (JV) | `cd android-plugin && ./gradlew test` | **5 / 5 passed** | — |
-| Unity EditMode (EM) | `Unity -batchmode -projectPath unity -runTests -testPlatform EditMode` | **57 / 57 passed** | 0.3 s |
-| Unity PlayMode (PM) | `Unity -batchmode -projectPath unity -runTests -testPlatform PlayMode` | **31 / 31 passed** | 68 s |
-| **Total** | | **105 / 105 passed** | |
+| Unity EditMode (EM) | `Unity -batchmode -projectPath unity -runTests -testPlatform EditMode` | **69 / 69 passed** | 0.3 s |
+| Unity PlayMode (PM) | `Unity -batchmode -projectPath unity -runTests -testPlatform PlayMode` | **37 / 37 passed** | 77 s |
+| **Total** | | **138 / 138 passed** | |
 
-EditMode counts each `[TestCase]` row separately, so 57 results cover the 30 EditMode cases in [04-TEST-CASES.md](04-TEST-CASES.md).
+EditMode counts each `[TestCase]` row separately, so 69 results cover the 36 EditMode cases in [04-TEST-CASES.md](04-TEST-CASES.md).
 
 ## Slowest PlayMode tests
 
@@ -29,6 +29,7 @@ EditMode counts each `[TestCase]` row separately, so 57 results cover the 30 Edi
 - `Init` and `SetLevel` return in under 100 ms even when the server takes 3 s (TC-PM-02).
 - Remote config, the kill switch, A/B placement, session cap and new sessions behave as decided in [docs/NOTE.md](../NOTE.md) (TC-PM-09 to TC-PM-23).
 - A stalled fetch is replaced after the watchdog fires, and its late answer is ignored (TC-PM-31).
+- Every failure that hides the promo sends one `error` event with its reason, once per reason per session (TC-PM-32 to TC-PM-37).
 - Events survive server errors, resend with the same `event_id` after a lost answer, and are dropped only on a permanent 4xx (TC-PM-24 to TC-PM-27).
 
 ## Not covered by automated tests

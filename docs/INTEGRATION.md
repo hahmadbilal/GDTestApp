@@ -66,4 +66,4 @@ GDPromo.OnPromoClosed += () => { Time.timeScale = 1f; AudioListener.pause = fals
 2. `GDPromo.Init("test-key", "http://127.0.0.1:8080")`, turn on `VerboseLogging`, press Play.
 3. Call `SetLevel(3)`. A round icon appears top right or top left (your A/B group).
 4. Tap it: your game should pause. Wait for the countdown, tap Close: your game should resume.
-5. On <http://localhost:8080/admin> you should see `seen` and `closed` events. Switch to `error500` or stop the server: the game keeps running and the icon disappears after the last good answer expires.
+5. On <http://localhost:8080/admin> you should see `seen` and `closed` events. Switch to `error500` or stop the server: the game keeps running and the icon disappears after the last good answer expires. With `error500` the events endpoint fails too, so the `error` event with reason `http_500` appears after you switch back to `normal`.

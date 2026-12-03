@@ -83,6 +83,7 @@ pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; fon
 .pill.seen { background: var(--accent-soft); color: var(--accent); }
 .pill.tapped { background: var(--ok-soft); color: var(--ok); }
 .pill.closed { background: var(--warn-soft); color: var(--warn); }
+.pill.error { background: var(--bad-soft); color: var(--bad); }
 .scroll { overflow-x: auto; }
 .hidden { display: none !important; }
 </style>
@@ -94,6 +95,7 @@ pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; fon
     <span class="live"><span class="dot" id="dot"></span><span id="live">connecting…</span></span>
     <span class="stat">Promo requests <b id="c-promo">0</b></span>
     <span class="stat">Events <b id="c-events">0</b></span>
+    <span class="stat">Errors <b id="c-errors">0</b></span>
     <span class="stat">Duplicates dropped <b id="c-dups">0</b></span>
     <button class="small" id="reset">Reset counters</button>
   </div>
@@ -137,7 +139,7 @@ pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; fon
     <h2>Recent events</h2>
     <div class="scroll">
       <table class="events">
-        <thead><tr><th>When</th><th>Type</th><th>Placement</th><th>Item</th><th>Experiment / variant</th><th>Player</th><th>event_id</th></tr></thead>
+        <thead><tr><th>When</th><th>Type</th><th>Placement / reason</th><th>Item</th><th>Experiment / variant</th><th>Player</th><th>event_id</th></tr></thead>
         <tbody id="events"><tr><td colspan="7" class="hint">No events yet</td></tr></tbody>
       </table>
     </div>
@@ -483,7 +485,7 @@ pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; fon
     body.replaceChildren(...recent.map((e) => h("tr", { class: !firstPoll && !lastEventIds.has(e.event_id) ? "new" : "" },
       h("td", {}, time(e.ts)),
       h("td", {}, h("span", { class: "pill " + e.type }, e.type)),
-      h("td", {}, e.placement || "—"),
+      h("td", {}, (e.type === "error" ? e.reason : e.placement) || "—"),
       h("td", {}, e.target_id),
       h("td", {}, (e.experiment_id || "—") + " / " + (e.variant || "—")),
       h("td", { title: e.player }, String(e.player).slice(0, 8)),
@@ -502,6 +504,7 @@ pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; fon
       $("live").textContent = "live";
       $("c-promo").textContent = data.counts.promo_requests;
       $("c-events").textContent = data.counts.events;
+      $("c-errors").textContent = data.counts.errors;
       $("c-dups").textContent = data.counts.duplicates;
       renderModes(data);
       renderEvents(data.recent);

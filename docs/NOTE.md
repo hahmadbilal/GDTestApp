@@ -57,6 +57,7 @@ Unity version used: **6000.6.11f1**. Android test device: **Samsung Galaxy A57 (
   - Events retry from 5 s up to 10 min the same way.
   - Jitter stops a fleet of phones from hitting a server that has just recovered in the same second.
 - **What counts as failure:** an HTTP error, a time-out, a body over 256 KB, a body that is not a JSON object, or broken JSON. Pictures that fail to load (404, not an image, larger than 4096 px) mean nothing is shown, never a half-drawn promo. A 4xx on an event other than 408/429 drops that event, because it would fail forever.
+- **Error events (beyond the brief):** when a promo cannot be shown, the plug-in queues an `error` event with a `reason` (`timeout`, `offline`, `http_<status>`, `bad_answer`, `missing_images`). Each reason is sent once per session, so a failing server is not flooded by retries. It uses the same queue as other events, so errors from an offline phone arrive once it is back online; a server that is down is better seen in its own logs.
 - **Last good answer:** kept in memory for two refresh periods, so a single missed refresh does not make the icon flicker. After that the icon hides. It is **not** saved to disk, so a phone that is offline at launch shows nothing, as the brief asks.
 - **Defensive code:**
   - Every public call, every coroutine step and every native call is wrapped in try/catch.
