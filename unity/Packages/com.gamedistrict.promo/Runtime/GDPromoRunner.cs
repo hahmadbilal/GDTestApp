@@ -65,6 +65,7 @@ namespace GameDistrict.Promo
         private bool _storeSheetOpen;
         private long _iconSeenItemId = long.MinValue;
         private bool _iconWasVisible;
+        private readonly HashSet<string> _reportedErrors = new HashSet<string>();
 
         public static GDPromoRunner Instance => _instance;
 
@@ -100,6 +101,7 @@ namespace GameDistrict.Promo
             _sender.RetrySoon();
             if (serverChanged)
             {
+                _reportedErrors.Clear();
                 _settings = null;
                 _pendingSettings = null;
                 ClearReadyItem();
@@ -240,6 +242,7 @@ namespace GameDistrict.Promo
                 if (_session.OnForeground())
                 {
                     PromoLog.Info("new session " + _session.SessionNumber);
+                    _reportedErrors.Clear();
                     _nextFetchAt = 0f;
                 }
             }
@@ -298,6 +301,7 @@ namespace GameDistrict.Promo
             if (result == null || !result.Ok)
             {
                 PromoLog.Info("promo request failed: " + (result == null ? "no request" : result.Status + " " + result.Error));
+                TrackError(ErrorReasons.ForFetch(result), null);
                 ScheduleRetry();
                 return;
             }
@@ -305,6 +309,7 @@ namespace GameDistrict.Promo
             if (!ResponseParser.TryParse(result.Body, out var settings, out var error))
             {
                 PromoLog.Info("promo answer rejected: " + error);
+                TrackError(ErrorReasons.BadAnswer, null);
                 ScheduleRetry();
                 return;
             }
@@ -379,6 +384,7 @@ namespace GameDistrict.Promo
             {
                 PromoLog.Info("promo pictures could not be loaded; nothing will be shown");
                 ClearReadyItem();
+                TrackError(ErrorReasons.MissingImages, item);
                 yield break;
             }
 
@@ -516,6 +522,25 @@ namespace GameDistrict.Promo
                 placement = placement
             });
             PromoLog.Info("event " + type + " (" + placement + ") for item " + item.Id);
+        }
+
+        // Each reason is sent once per session so a failing server is not flooded by every retry.
+        private void TrackError(string reason, PromoItem item)
+        {
+            if (string.IsNullOrEmpty(reason) || !_reportedErrors.Add(reason)) return;
+            _queue.Enqueue(new PromoEvent
+            {
+                app_key = _appKey,
+                player = _playerId,
+                type = EventTypes.Error,
+                target_id = item == null ? 0 : item.Id,
+                experiment_id = _assignment.ExperimentId,
+                variant = _assignment.VariantName,
+                event_id = Guid.NewGuid().ToString(),
+                ts = _clock.UnixSeconds,
+                reason = reason
+            });
+            PromoLog.Info("event error (" + reason + ")");
         }
 
         private static bool SameContent(PromoItem a, PromoItem b)
