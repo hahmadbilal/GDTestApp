@@ -1,10 +1,10 @@
 # GDPromo — cross-promotion plug-in for Unity
 
-## Watch demo — 3:39
+## Watch demo
 
-[![Watch the GDPromo demo: promo flow, server failures and live settings](https://raw.githubusercontent.com/hahmadbilal/GDTestApp/main/docs/proof/20-demo-video-poster.png)](https://github.com/hahmadbilal/GDTestApp/blob/main/docs/proof/20-demo-video.mp4)
+https://github.com/user-attachments/assets/dd57c4a1-6743-4ac0-b578-a0bd9bfacc78
 
-[▶ Watch demo — 3:39](https://github.com/hahmadbilal/GDTestApp/blob/main/docs/proof/20-demo-video.mp4) · Captured on a Samsung Galaxy A57, with on-screen captions.
+[Download  & Find demo — 3:39](https://github.com/hahmadbilal/GDTestApp/blob/main/docs/proof/20-demo-video.mp4) · Captured on a Samsung Galaxy A57, with on-screen captions.
 
 A Unity plug-in that asks a server what to promote, shows a small round icon over the game, and opens a full-screen promo with an Install button. It never blocks the game: every call returns immediately and every failure ends in "no promo".
 
