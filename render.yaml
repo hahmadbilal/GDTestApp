@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: gdpromo-server
-    runtime: python
-    plan: free
-    buildCommand: echo "No dependencies to install"
-    startCommand: python3 server/fake_server.py --port $PORT
-    healthCheckPath: /admin/state
-    autoDeploy: true
