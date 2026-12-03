@@ -4,6 +4,8 @@ A Unity plug-in that asks a server what to promote, shows a small round icon ove
 
 Track the assignment scope, tasks and progress in the public [GitHub Project](https://github.com/users/hahmadbilal/projects/1).
 
+Download the sample APK and Unity package from [release v0.1.0](https://github.com/hahmadbilal/GDTestApp/releases/tag/v0.1.0). See the [on-device proofs and 3-minute 39-second demo](https://github.com/hahmadbilal/GDTestApp/tree/main/docs/proof) for the promo flow, server failures and live settings changes.
+
 | Folder | What it is |
 | --- | --- |
 | `unity/Packages/com.gamedistrict.promo` | **The plug-in** (a UPM package): C# runtime, prebuilt `gdpromo.aar`, iOS native source (`Plugins/iOS`), EditMode tests |
