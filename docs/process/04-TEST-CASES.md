@@ -88,10 +88,11 @@ All PM tests: test server on `127.0.0.1:<random>`, fake native platform (no real
 | TC-PM-28 | Player id kept | runner destroyed and recreated → same `player` | `RunnerPlayModeTests.PlayerIdSurvivesRestart` | U-10 | ✅ |
 | TC-PM-29 | Init twice | same values → one request; new URL → new server asked, old answer ignored | `RunnerPlayModeTests.InitTwiceIsSafe` | E-7, E-56 · U-5 | ✅ |
 | TC-PM-30 | Bad URL | `Init("k", "ftp://x")` → no request, no throw | `RunnerPlayModeTests.BadUrlIsIgnored` | E-55 · U-5 | ✅ |
+| TC-PM-31 | Stalled fetch | watchdog 1 s, first answer held 3 s → a new fetch starts; the late answer is ignored and starts no extra fetch | `RunnerPlayModeTests.AbandonedFetchAnswerIsIgnored` | E-9 · U-6 | ✅ |
 
-All 30 PlayMode tests pass (see [06-TEST-RESULTS.md](06-TEST-RESULTS.md)).
+All 31 PlayMode tests pass (see [06-TEST-RESULTS.md](06-TEST-RESULTS.md)).
 
-Not automated (reason): E-9 fetch watchdog and E-10 last-good-answer expiry need 30–65 s of waiting each; covered by code review and the manual run in §5.
+Not automated (reason): E-10 last-good-answer expiry needs about 65 s of waiting; covered by code review and the manual run in §5.
 
 ## 3. Android library (JV)
 
