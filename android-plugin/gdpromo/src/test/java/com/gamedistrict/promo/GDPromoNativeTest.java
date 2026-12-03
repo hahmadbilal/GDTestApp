@@ -34,4 +34,16 @@ public class GDPromoNativeTest {
         assertEquals("https://play.google.com/store/apps/details?id=com.example.game2",
                 GDPromoNative.webStoreUrl("com.example.game2", null));
     }
+
+    @Test
+    public void installedCheckWithoutContextIsEmpty() {
+        assertEquals(0, GDPromoNative.getInstalledPackages(null, new String[] {"com.example.game1"}).length);
+        assertEquals(0, GDPromoNative.getInstalledPackages(null, null).length);
+    }
+
+    @Test
+    public void openStoreWithoutActivityFails() {
+        assertFalse(GDPromoNative.openStore(null, "com.example.game2", null));
+        assertFalse(GDPromoNative.openStore(null, "not a package", null));
+    }
 }

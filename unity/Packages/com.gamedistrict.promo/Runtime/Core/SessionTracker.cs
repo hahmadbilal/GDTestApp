@@ -1,4 +1,4 @@
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Core
 {
     internal sealed class SessionTracker
     {

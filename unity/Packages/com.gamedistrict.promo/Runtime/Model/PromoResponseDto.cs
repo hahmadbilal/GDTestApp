@@ -1,6 +1,6 @@
 using System;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Model
 {
     // Initializers are the values used when a key is missing; unknown keys are ignored by JsonUtility.
     [Serializable]

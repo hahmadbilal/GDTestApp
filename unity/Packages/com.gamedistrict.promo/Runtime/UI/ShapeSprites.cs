@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.UI
 {
     // Generated at runtime so the package ships no image assets to import or clash with.
     internal static class ShapeSprites

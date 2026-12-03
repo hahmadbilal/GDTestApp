@@ -3,25 +3,35 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using GameDistrict.Promo.Core;
+using GameDistrict.Promo.Events;
+using GameDistrict.Promo.Model;
+using GameDistrict.Promo.Net;
+using GameDistrict.Promo.Platform;
+using GameDistrict.Promo.UI;
 
 namespace GameDistrict.Promo
 {
     [AddComponentMenu("")]
     internal sealed class GDPromoRunner : MonoBehaviour
     {
-        private const int PromoTimeoutSeconds = 5;
         private const float MaxRetrySeconds = 900f;
-        private const float FetchWatchdogSeconds = 30f;
         private const string PlayerIdKey = "gdpromo.player_id";
         private const string RunnerObjectName = "GDPromo";
 
         private static GDPromoRunner _instance;
 
+        internal static int PromoTimeoutSeconds { get; set; } = 5;
+
+        internal static IClock ClockOverride { get; set; }
+
+        internal static float FetchWatchdogSeconds { get; set; } = 30f;
+
         private readonly IKeyValueStore _prefs = new PlayerPrefsStore();
-        private readonly IClock _clock = new SystemClock();
         private readonly ImageCache _images = new ImageCache();
         private readonly System.Random _random = new System.Random();
 
+        private IClock _clock;
         private string _appKey;
         private string _serverUrl;
         private string _playerId;
@@ -44,6 +54,7 @@ namespace GameDistrict.Promo
         private int _loadGeneration;
 
         private bool _fetching;
+        private int _fetchGeneration;
         private float _fetchStartedAt;
         private float _nextFetchAt;
         private int _fetchFailures;
@@ -96,6 +107,53 @@ namespace GameDistrict.Promo
             PromoLog.Info("configured for " + _serverUrl);
         }
 
+        internal static void ResetForTests()
+        {
+            if (_instance != null)
+            {
+                var go = _instance.gameObject;
+                _instance = null;
+                DestroyImmediate(go);
+            }
+
+            PlayerPrefs.DeleteKey(PlayerIdKey);
+            PlayerPrefs.DeleteKey(VariantAssigner.ExperimentKey);
+            PlayerPrefs.DeleteKey(VariantAssigner.VariantKey);
+            PlayerPrefs.Save();
+            try
+            {
+                File.Delete(EventQueuePath);
+                File.Delete(EventQueuePath + ".tmp");
+            }
+            catch (IOException)
+            {
+            }
+            GDPromo.ResetStatics();
+        }
+
+        internal bool IsIconVisible => _view != null && _view.IsIconVisible;
+
+        internal IconPosition IconPosition => _assignment.IconPosition;
+
+        internal int QueuedEventCount => _queue.Count;
+
+        internal void TapIcon() => OpenFullscreen();
+
+        internal void TapInstall() => OnInstall();
+
+        internal void TapClose() => OnClose();
+
+        internal void SimulatePause(bool paused) => OnApplicationPause(paused);
+
+        internal void RefreshNow()
+        {
+            _fetchFailures = 0;
+            _nextFetchAt = 0f;
+            _sender.RetrySoon();
+        }
+
+        private static string EventQueuePath => Path.Combine(Application.persistentDataPath, "gdpromo", "events.json");
+
         public void OnLevelChanged()
         {
             RefreshIcon();
@@ -103,10 +161,11 @@ namespace GameDistrict.Promo
 
         private void Setup()
         {
+            _clock = ClockOverride ?? new SystemClock();
             _playerId = LoadOrCreatePlayerId();
             _session = new SessionTracker(_clock);
             _assigner = new VariantAssigner(_prefs);
-            _queue = new EventQueue(new FileEventStorage(Path.Combine(Application.persistentDataPath, "gdpromo", "events.json")));
+            _queue = new EventQueue(new FileEventStorage(EventQueuePath));
             _sender = new EventSender(_queue, () => _serverUrl == null ? null : _serverUrl + "/v1/events", () => _settings == null || _settings.Enabled);
             _view = PromoView.Create(transform);
             _view.IconTapped += OpenFullscreen;
@@ -192,6 +251,7 @@ namespace GameDistrict.Promo
 
         private IEnumerator Fetch()
         {
+            var generation = ++_fetchGeneration;
             _fetching = true;
             _fetchStartedAt = Time.realtimeSinceStartup;
             var url = _serverUrl;
@@ -219,7 +279,8 @@ namespace GameDistrict.Promo
 
             try
             {
-                if (url == _serverUrl) HandleFetchResult(result);
+                // A fetch the watchdog gave up on may still answer; its answer is older than the one that replaced it.
+                if (generation == _fetchGeneration && url == _serverUrl) HandleFetchResult(result);
             }
             catch (Exception e)
             {
@@ -228,7 +289,7 @@ namespace GameDistrict.Promo
             }
             finally
             {
-                _fetching = false;
+                if (generation == _fetchGeneration) _fetching = false;
             }
         }
 

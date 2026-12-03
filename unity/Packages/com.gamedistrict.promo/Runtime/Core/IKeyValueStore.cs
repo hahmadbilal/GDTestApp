@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Core
 {
     internal interface IKeyValueStore
     {

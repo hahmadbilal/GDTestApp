@@ -1,6 +1,6 @@
 using System;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Core
 {
     internal static class Backoff
     {

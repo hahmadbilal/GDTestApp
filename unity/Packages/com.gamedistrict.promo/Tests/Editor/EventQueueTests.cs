@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using GameDistrict.Promo.Events;
 
 namespace GameDistrict.Promo.Tests
 {

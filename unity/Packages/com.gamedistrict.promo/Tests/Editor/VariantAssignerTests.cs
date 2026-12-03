@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using GameDistrict.Promo.Core;
+using GameDistrict.Promo.Model;
 
 namespace GameDistrict.Promo.Tests
 {

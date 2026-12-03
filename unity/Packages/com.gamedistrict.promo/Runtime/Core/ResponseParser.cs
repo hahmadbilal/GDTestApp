@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using GameDistrict.Promo.Model;
 
-namespace GameDistrict.Promo
+namespace GameDistrict.Promo.Core
 {
     internal static class ResponseParser
     {
@@ -62,17 +63,13 @@ namespace GameDistrict.Promo
                 Experiment = SanitizeExperiment(config.experiment)
             };
 
-            if (dto.items != null)
+            if (dto.items == null) return s;
+            foreach (var item in dto.items)
             {
-                foreach (var item in dto.items)
-                {
-                    var valid = SanitizeItem(item);
-                    if (valid != null)
-                    {
-                        s.Items.Add(valid);
-                        if (s.Items.Count >= MaxItems) break;
-                    }
-                }
+                var valid = SanitizeItem(item);
+                if (valid == null) continue;
+                s.Items.Add(valid);
+                if (s.Items.Count >= MaxItems) break;
             }
 
             return s;
