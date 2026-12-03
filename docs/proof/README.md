@@ -13,6 +13,8 @@ The phone's player was placed in the `left` variant of the `icon_position_test` 
 
 ## Video
 
+https://github.com/user-attachments/assets/dd57c4a1-6743-4ac0-b578-a0bd9bfacc78
+
 **[20-demo-video.mp4](20-demo-video.mp4)** — 3 min 39 s, 1920×1080, no sound. The phone's screen recording is on the left; the right side says what is being shown, the server's mode and the plug-in's log lines.
 
 [<img src="20-demo-video-poster.png" width="720">](20-demo-video.mp4)
