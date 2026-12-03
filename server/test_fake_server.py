@@ -148,6 +148,113 @@ class FakeServerTest(unittest.TestCase):
         self.request("GET", "/admin/mode?set=not_a_mode")
         self.assertEqual("error500", self.state.mode)
 
+    def saved_promo(self):
+        with open(self.promo_file, encoding="utf-8") as f:
+            return json.load(f)
+
+    def admin_state(self):
+        status, body = self.request("GET", "/admin/state")
+        self.assertEqual(200, status)
+        return json.loads(body)
+
+    def test_admin_page_served(self):
+        status, body = self.request("GET", "/admin")
+        self.assertEqual(200, status)
+        self.assertIn(b"/admin/state", body)
+
+    def test_admin_state(self):
+        self.request("POST", "/v1/events", event())
+        state = self.admin_state()
+        self.assertEqual("normal", state["mode"])
+        self.assertEqual(set(fake_server.MODES), {m["name"] for m in state["modes"]})
+        self.assertEqual(1, state["counts"]["events"])
+        self.assertEqual("e-1", state["recent"][0]["event_id"])
+        self.assertEqual(self.saved_promo(), state["promo"]["data"])
+        self.assertIsNone(state["promo"]["error"])
+        self.assertEqual([], state["promo"]["warnings"])
+        self.assertTrue(state["answer"]["items"][0]["icon_url"].startswith(self.base + "/static/"))
+
+    def test_admin_state_follows_mode(self):
+        self.state.mode = "show_false"
+        self.assertFalse(self.admin_state()["answer"]["show"])
+        self.state.mode = "error500"
+        self.assertIn("note", self.admin_state()["answer"])
+
+    def test_admin_state_reports_broken_file(self):
+        with open(self.promo_file, "w", encoding="utf-8") as f:
+            f.write("{ broken")
+        promo = self.admin_state()["promo"]
+        self.assertEqual("{ broken", promo["text"])
+        self.assertIsNone(promo["data"])
+        self.assertIn("not valid JSON", promo["error"])
+
+    def test_admin_mode_post(self):
+        self.assertEqual(200, self.request("POST", "/admin/mode", {"mode": "slow"})[0])
+        self.assertEqual("slow", self.state.mode)
+        self.assertEqual(400, self.request("POST", "/admin/mode", {"mode": "nope"})[0])
+        self.assertEqual("slow", self.state.mode)
+
+    def test_admin_slow_seconds(self):
+        self.assertEqual(200, self.request("POST", "/admin/slow", {"seconds": 2.5})[0])
+        self.assertEqual(2.5, self.state.slow_seconds)
+        for bad in (-1, 1000, "5", True, None):
+            self.assertEqual(400, self.request("POST", "/admin/slow", {"seconds": bad})[0], bad)
+        self.assertEqual(2.5, self.state.slow_seconds)
+
+    def test_admin_save_promo(self):
+        state = self.admin_state()
+        promo = state["promo"]["data"]
+        promo["config"]["icon_after_level"] = 9
+        status, body = self.request("POST", "/admin/promo", {"promo": promo, "version": state["promo"]["version"]})
+        self.assertEqual(200, status)
+        answer = json.loads(body)
+        self.assertEqual([], answer["warnings"])
+        self.assertEqual(9, self.saved_promo()["config"]["icon_after_level"])
+        self.assertEqual(9, json.loads(self.promo()[1])["config"]["icon_after_level"])
+        self.assertEqual(answer["version"], self.admin_state()["promo"]["version"])
+
+    def test_admin_save_reports_warnings(self):
+        promo = self.saved_promo()
+        promo["refresh_seconds"] = 5
+        promo["config"]["close_delay_seconds"] = 60
+        promo["config"]["experiment"]["variants"][1]["weight"] = 0
+        promo["items"][1]["store_id"] = "not a package"
+        status, body = self.request("POST", "/admin/promo", {"promo": promo})
+        self.assertEqual(200, status)
+        warnings = " | ".join(json.loads(body)["warnings"])
+        for text in ("refresh_seconds 5", "close_delay_seconds above 30", "variants[1]", "items[1] (Tile Quest)"):
+            self.assertIn(text, warnings)
+
+    def test_admin_save_rejects_wrong_types(self):
+        before = self.saved_promo()
+        for promo in ([1], {"show": "yes"}, {"config": {"icon_after_level": "3"}}, {"items": [{"id": "412"}]},
+                      {"config": {"experiment": {"variants": [{"weight": 1.5}]}}}):
+            status, body = self.request("POST", "/admin/promo", {"promo": promo})
+            self.assertEqual(400, status, promo)
+            self.assertTrue(json.loads(body)["errors"])
+        self.assertEqual(before, self.saved_promo())
+
+    def test_admin_save_detects_conflict(self):
+        version = self.admin_state()["promo"]["version"]
+        promo = self.saved_promo()
+        promo["show"] = False
+        with open(self.promo_file, "w", encoding="utf-8") as f:
+            json.dump(promo, f)
+        promo["retry_seconds"] = 20
+        status, body = self.request("POST", "/admin/promo", {"promo": promo, "version": version})
+        self.assertEqual(409, status)
+        self.assertNotIn("retry_seconds\": 20", open(self.promo_file).read())
+        self.assertEqual(200, self.request("POST", "/admin/promo", {"promo": promo, "version": json.loads(body)["version"]})[0])
+        self.assertEqual(20, self.saved_promo()["retry_seconds"])
+
+    def test_admin_reset(self):
+        self.request("POST", "/v1/events", event())
+        self.promo()
+        self.assertEqual(200, self.request("POST", "/admin/reset", {})[0])
+        state = self.admin_state()
+        self.assertEqual({"promo_requests": 0, "events": 0, "duplicates": 0}, state["counts"])
+        self.assertEqual([], state["recent"])
+
     def test_invalid_promo_file(self):
         with open(self.promo_file, "w", encoding="utf-8") as f:
             f.write("{ broken")

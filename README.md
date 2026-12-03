@@ -24,7 +24,14 @@ Track the assignment scope, tasks and progress in the public [GitHub Project](ht
 python3 server/fake_server.py
 ```
 
-It listens on port 8080. Open <http://localhost:8080/admin> to switch failure modes (slow, 500, broken JSON, missing pictures, `show: false`, `enabled: false`) and to watch events arrive. Edit `server/promo.json` while it runs to change settings live; it is re-read on every request. Stop the server (Ctrl+C) to test "server down".
+It listens on port 8080. Open <http://localhost:8080/admin> to:
+
+- switch failure modes (slow, 500, broken JSON, missing pictures, `show: false`, `enabled: false`) and set how long slow mode waits,
+- edit every value in `server/promo.json` (config, A/B variants, promoted games) with a form or as raw JSON, and save it,
+- see the exact answer a game gets in the current mode, and warnings for values the plug-in will clamp or skip,
+- watch events arrive live and reset the counters.
+
+`promo.json` is re-read on every request, so saves from the page and edits made by hand both take effect on the game's next refresh. Stop the server (Ctrl+C) to test "server down".
 
 ## 2. Open the project and build the APK
 
