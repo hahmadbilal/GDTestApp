@@ -10,7 +10,7 @@ A Unity plug-in that asks a server what to promote, shows a small round icon ove
 
 Track the assignment scope, tasks and progress in the public [GitHub Project](https://github.com/users/hahmadbilal/projects/1).
 
-Download the sample APK and Unity package from [release v0.1.0](https://github.com/hahmadbilal/GDTestApp/releases/tag/v0.1.0). See the [on-device proofs and 3-minute 39-second demo](https://github.com/hahmadbilal/GDTestApp/tree/main/docs/proof) for the promo flow, server failures and live settings changes.
+Download the [sample APK with the hosted server preset](https://github.com/hahmadbilal/GDTestApp/releases/download/v0.1.0/GDPromoSample-hosted-demo.apk) or the Unity package from [release v0.1.0](https://github.com/hahmadbilal/GDTestApp/releases/tag/v0.1.0). See the [on-device proofs and 3-minute 39-second demo](https://github.com/hahmadbilal/GDTestApp/tree/main/docs/proof) for the promo flow, server failures and live settings changes.
 
 | Folder | What it is |
 | --- | --- |
@@ -26,7 +26,9 @@ Download the sample APK and Unity package from [release v0.1.0](https://github.c
 - Python 3.8+ for the fake server.
 - Optional: JDK 17+ and the Android SDK to rebuild the `.aar` (a prebuilt one is already in the package).
 
-## 1. Run the fake server
+The sample now defaults to the [hosted demo server](https://gdpromo-demo-ahmad.spiderbyte-s-5860.chatgpt.site), so testing does not need a laptop or local server. Use its [admin panel](https://gdpromo-demo-ahmad.spiderbyte-s-5860.chatgpt.site/admin) to change settings and failure modes. Use `GDPromoSample-hosted-demo.apk` from the release for the hosted URL preset. The original `GDPromoSample-0.1.0.apk` uses the old demo URL.
+
+## 1. Run the fake server (optional)
 
 ```bash
 python3 server/fake_server.py
@@ -59,7 +61,9 @@ From the command line instead:
 adb install -r unity/Builds/GDPromoSample.apk
 ```
 
-The sample's default server is `http://127.0.0.1:8080`, which reaches your computer from a USB phone or emulator after:
+Fresh installs connect to the hosted demo automatically. If you update an existing install, its manually saved Server URL remains unchanged.
+
+For local testing, enter `http://127.0.0.1:8080` in **Server URL** and tap **Apply server URL**, after:
 
 ```bash
 adb reverse tcp:8080 tcp:8080
@@ -78,7 +82,7 @@ xcrun simctl install booted unity/Builds/iOS-derived/Build/Products/Debug-iphone
 xcrun simctl launch booted com.gamedistrict.promosample
 ```
 
-The Simulator reaches the fake server at the default `http://127.0.0.1:8080`. It has no App Store, so Install falls back to the `apps.apple.com` page in Safari. The App Store sheet itself needs a real iPhone (**GDPromo → Build Sample Xcode Project (Device)**, then sign and run from Xcode).
+New Simulator builds also default to the hosted server. For local testing, set **Server URL** to `http://127.0.0.1:8080`. It has no App Store, so Install falls back to the `apps.apple.com` page in Safari. The App Store sheet itself needs a real iPhone (**GDPromo → Build Sample Xcode Project (Device)**, then sign and run from Xcode).
 
 ## Tests
 
