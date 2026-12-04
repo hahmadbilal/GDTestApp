@@ -8,8 +8,8 @@ namespace GameDistrict.Promo.Sample
     {
         private const string AppKey = "test-key";
         private const string ServerUrlKey = "sample.server_url";
-        // Works on a USB-connected phone or emulator after `adb reverse tcp:8080 tcp:8080`.
-        private const string DefaultServerUrl = "http://127.0.0.1:8080";
+        // Hosted demo stays available when the development machine is offline.
+        private const string DefaultServerUrl = "https://gdpromo-demo-ahmad.spiderbyte-s-5860.chatgpt.site";
 
         private static readonly Color Background = new Color32(0x1E, 0x27, 0x3A, 0xFF);
         private static readonly Color Accent = new Color32(0xF5, 0xA6, 0x23, 0xFF);
