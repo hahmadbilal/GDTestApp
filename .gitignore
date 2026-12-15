@@ -26,3 +26,10 @@ server/__pycache__/
 *.apk
 *.aab
 server/events.log
+
+# Local-only skills and proof files
+.claude/skills/
+.claude/local-checks.conf
+.claude/settings.local.json
+.claude/git-identity.local.conf
+.claude/proofs/
