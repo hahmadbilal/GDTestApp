@@ -24,6 +24,38 @@ namespace GameDistrict.Promo.Sample.Editor
         [MenuItem("GDPromo/Spike/Build KMP Sample Xcode Project (Device)")]
         public static void IosDevice() => BuildIos(iOSSdkVersion.DeviceSDK, "Builds/kmp/iOS-device");
 
+        /// <summary>
+        /// Spike criterion 2: one APK of the size matrix. Arguments: -gdpKmp 0|1 -gdpMinify 0|1 -gdpOut path.
+        /// Minify is a saved player setting, so it is put back after the build.
+        /// </summary>
+        public static void AndroidSize()
+        {
+            var kmp = Arg("-gdpKmp") == "1";
+            var minify = Arg("-gdpMinify") == "1";
+            var path = Arg("-gdpOut") ?? "Builds/size/sample.apk";
+            var previous = PlayerSettings.Android.minifyRelease;
+            PlayerSettings.Android.minifyRelease = minify;
+            var ok = false;
+            try
+            {
+                Build(BuildTarget.Android, path, exit: false, out ok, kmp ? Defines : new string[0]);
+                Debug.Log("[GDPromo] size build kmp=" + kmp + " minify=" + minify + " ok=" + ok);
+            }
+            finally
+            {
+                PlayerSettings.Android.minifyRelease = previous;
+                AssetDatabase.SaveAssets();
+            }
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        private static string Arg(string name)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            var i = System.Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        }
+
         // The SDK choice is a saved player setting; put it back so a spike build leaves ProjectSettings unchanged.
         private static void BuildIos(iOSSdkVersion sdk, string path)
         {
@@ -40,7 +72,7 @@ namespace GameDistrict.Promo.Sample.Editor
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
-        private static void Build(BuildTarget target, string path, bool exit, out bool ok)
+        private static void Build(BuildTarget target, string path, bool exit, out bool ok, string[] defines = null)
         {
             SampleProjectSetup.Apply();
             EditorUserBuildSettings.buildAppBundle = false;
@@ -50,7 +82,7 @@ namespace GameDistrict.Promo.Sample.Editor
                 scenes = new[] { SampleProjectSetup.ScenePath },
                 locationPathName = path,
                 target = target,
-                extraScriptingDefines = Defines,
+                extraScriptingDefines = defines ?? Defines,
                 options = BuildOptions.None
             });
             ok = report.summary.result == BuildResult.Succeeded;
