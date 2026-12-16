@@ -55,6 +55,20 @@ Branch: `chore/spike-kmp-core` from `feature/kmp-core-sdk`, not merged. (The ski
 |---|---|---|---|---|
 | — | Not started | | | |
 
+### Progress log
+| Date | Slice | Result | Evidence |
+|---|---|---|---|
+| 2026-12-16 | Gradle build (`:model`, `:domain`), Kotlin 2.4.0, AGP 8.12.3, Gradle 8.14.3, JDK 17; package-name rule, FNV-1a variant pick | 5 tests pass on JVM and iOS simulator; release AARs build | [tests-domain-jvm-ios-20261216-122435.md](evidence/tests-domain-jvm-ios-20261216-122435.md) |
+| 2026-12-16 | `:data` with strict common JSON reader, answer-to-DTO mapping, sanitizer port | 26 tests (ports of TC-EM-01–TC-EM-12 incl. TC-EM-08, TC-EM-10, plus JSON reader cases) pass on JVM, Android unit runner (host JVM) and iOS simulator | [tests-parser-jvm-android-ios-20261216-123019.md](evidence/tests-parser-jvm-android-ios-20261216-123019.md) |
+
+### Findings so far (inputs to ADR-0002, not results of a criterion)
+- **JSON approach changed from ADR-0001's proposal.** Platform parsers (`org.json`, `NSJSONSerialization`) were replaced by a ~200-line strict JSON reader in common Kotlin: no dependencies, identical behavior on every platform (removes edge case X-6), and testable on plain JVM where `org.json` is not available. Its size is part of criteria 1 and 2.
+- **Wrong JSON types are treated as missing** (DTO default applies), fractions truncate, out-of-range numbers saturate before clamping. No C# test pins JsonUtility's behavior for these, so a cross-check in Unity EditMode is still to do (criterion 8).
+- **Golden FNV-1a values** come from a Python port of the C# algorithm; the published FNV-1a vector for `"a"` matches. Cross-check against the C# code in Unity is still to do.
+- **Android tests so far run on the host JVM** (Android unit-test runner), not on a device. Device runs come with the Android shell.
+- **Toolchain warnings:** Kotlin 2.4.0 asks for Gradle ≥ 8.14.4; AGP 8.12.3 is tested up to compileSdk 36 while only platform 37 is installed. iOS x64 tests cannot run on this Apple Silicon Mac.
+- **One unexplained failure:** the first combined build on 2026-12-16 failed without a captured reason; every run since, including forced reruns, passed.
+
 ## Decision
 Pending · Decision record: [ADR-0002 KMP core go/no-go](../../features/kmp-core-sdk/adr/0002-kmp-core-go-no-go.md) (to be written with the results)
 
