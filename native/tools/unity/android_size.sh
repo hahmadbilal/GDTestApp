@@ -25,7 +25,8 @@ json.dump(m, open(p, "w"), indent=2)
 PY
   rm -f "$P/Packages/packages-lock.json"
 fi
-[ -f "$P/$CORE/gdpromo-core.aar" ] || { echo "core AAR not staged; run stage_kmp.sh"; exit 1; }
+ls "$P/$CORE"/gdpromo-core*.aar > /dev/null 2>&1 || { echo "core AAR not staged; run stage_kmp.sh"; exit 1; }
+echo "core AAR: $(cd "$P/$CORE" && ls gdpromo-core*.aar)"
 mv "$P/$CORE" "$WORK/KmpCore.parked"; mv "$P/$CORE.meta" "$WORK/KmpCore.meta.parked" 2>/dev/null
 build() { # name kmp minify
   "$UNITY" -batchmode -quit -projectPath "$P" -buildTarget Android -executeMethod GameDistrict.Promo.Sample.Editor.BuildKmpSpike.AndroidSize \
@@ -37,7 +38,7 @@ build optionA-minify 0 1
 mv "$WORK/KmpCore.parked" "$P/$CORE"; mv "$WORK/KmpCore.meta.parked" "$P/$CORE.meta" 2>/dev/null
 build kmp-nominify 1 0
 build kmp-minify 1 1
-grep -h 'added org.jetbrains' "$LOGS"/kmp-*.log | sort -u
+grep -h 'added org.jetbrains' "$LOGS"/kmp-*.log | sort -u | grep . || echo 'kotlin-stdlib Gradle dependency: not added'
 A="$SDKTOOLS/apkanalyzer"
 for m in nominify minify; do
   a="$OUT/optionA-$m.apk"; b="$OUT/kmp-$m.apk"
