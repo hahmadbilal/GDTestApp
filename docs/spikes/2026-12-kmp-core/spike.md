@@ -97,7 +97,7 @@ Status on 2026-12-16, after porting the spike code. **No criterion is marked Pas
 - **One flaky Unity start:** the first 6000.3 batch run exited at once without a log; the rerun passed.
 
 ## Decision
-Pending · Decision record: [ADR-0002 KMP core go/no-go](../../features/kmp-core-sdk/adr/0002-kmp-core-go-no-go.md) (to be written with the results)
+Pending · Decision record: [ADR-0002 KMP core go/no-go](../../features/kmp-core-sdk/adr/0002-kmp-core-go-no-go.md), Proposed 2026-12-16 with the results so far. It recommends continuing to the time box toward a B1 go; no Must criterion has passed yet, so no go/no-go is taken.
 
 ## Remaining risks and follow-up work
 To be filled after the spike.
