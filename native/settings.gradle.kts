@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "gdpromo-native"
-include(":model", ":domain")
+include(":model", ":domain", ":data")
