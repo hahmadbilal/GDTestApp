@@ -128,7 +128,7 @@ internal interface IPromoBackend {
 internal sealed class CSharpBackend : IPromoBackend { /* today's GDPromoRunner */ }
 internal sealed class KmpBackend : IPromoBackend { /* bridge + uGUI icon presenter */ }
 ```
-**Backend selection (FR-73):** a build setting, so game code does not change. A `GDPromoSettings` asset (Project Settings → GDPromo) holds `Backend = CSharp | Kmp`, default `CSharp`, plus the promoted-games list (FR-54). At start-up the C# facade reads the PlayerPrefs key `gdpromo.backend_next`, written from the server's rollback flag (FR-74). That key overrides the build setting for one launch.
+**Backend selection (FR-73):** a build setting, so game code does not change. A `GDPromoSettings` asset (Project Settings → GDPromo) holds `Backend = CSharp | Kmp`, default `CSharp`, plus the promoted-games list (FR-54). At start-up the C# facade reads the PlayerPrefs key `gdpromo.backend_next`, written from the server's rollback flag (FR-74). That key can only roll a `Kmp` build back to `CSharp` for the next launch; a build set to `CSharp` ignores a stored `kmp` value (amended in Phase 5, see ADR-0008 §Amendment).
 
 **Editor (FR-75, Q-5), proposal for ADR-0004:** the Editor has no native layer. With `Kmp` selected, Play mode runs the C# backend, which already draws the icon and a uGUI full-screen and never throws. It logs once: "KMP backend runs on device; Editor uses the C# backend". This costs nothing until the switch-over. When the C# backend is removed, a replay stub that plays the `contracts/bridge/v1` fixtures replaces it. A desktop build of the core is rejected because it adds two Kotlin/Native targets, plus Windows tooling, for an Editor-only use.
 

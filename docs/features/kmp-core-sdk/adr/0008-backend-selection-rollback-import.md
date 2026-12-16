@@ -15,3 +15,6 @@ FR-70–FR-74: choose the C# or KMP backend, roll back remotely, and never lose 
 ## Consequences
 - Small additive change in the C# backend (`ResponseParser`, PlayerPrefs mirror).
 - Events queued by one backend are delivered when that backend runs again; none are sent twice.
+
+## Amendment (2026-12-16, Phase 5)
+`gdpromo.backend_next` only rolls back. A stored `csharp` makes a `Kmp` build run the C# backend; a stored `kmp` is ignored when the build setting is `CSharp`. Without this, a value left by an earlier Kmp build would switch a game its studio set back to `CSharp` onto KMP. Test: `BackendSelectionTests.BackendNextOverridesTheAssetOnDevice(CSharp,"kmp",CSharp)`.

@@ -77,7 +77,8 @@ namespace GameDistrict.Promo.Tests
         [TestCase(GDPromoBackend.Kmp, null, GDPromoBackend.Kmp)]
         [TestCase(GDPromoBackend.Kmp, "", GDPromoBackend.Kmp)]
         [TestCase(GDPromoBackend.Kmp, "csharp", GDPromoBackend.CSharp)]
-        [TestCase(GDPromoBackend.CSharp, "kmp", GDPromoBackend.Kmp)]
+        [TestCase(GDPromoBackend.CSharp, "kmp", GDPromoBackend.CSharp)] // remote flag only rolls back; a C# build stays C#
+        [TestCase(GDPromoBackend.Kmp, "kmp", GDPromoBackend.Kmp)]
         [TestCase(GDPromoBackend.Kmp, "something-else", GDPromoBackend.Kmp)]
         public void BackendNextOverridesTheAssetOnDevice(GDPromoBackend asset, string next, GDPromoBackend expected)
         {
@@ -86,7 +87,7 @@ namespace GameDistrict.Promo.Tests
         }
 
         [TestCase(GDPromoBackend.Kmp, null)]
-        [TestCase(GDPromoBackend.CSharp, "kmp")]
+        [TestCase(GDPromoBackend.Kmp, "kmp")]
         public void EditorRunsTheCSharpBackendWhenKmpIsSelected(GDPromoBackend asset, string next)
         {
             Assert.AreEqual(GDPromoBackend.CSharp, BackendSelector.Resolve(asset, next, true, out var editorFallback));
