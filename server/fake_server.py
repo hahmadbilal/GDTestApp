@@ -15,7 +15,7 @@ Admin API (used by the /admin page)
     POST /admin/mode    {"mode": "slow"}
     POST /admin/slow    {"seconds": 10}
     POST /admin/promo   {"promo": {...}, "version": "<from /admin/state>"} writes promo.json
-    POST /admin/reset   clears the counters and the recent events list
+    POST /admin/reset   clears the counters, the recent events list and the last request
 
 "{base}" inside promo.json is replaced with the address the client used, so the same file
 works for an emulator, a USB phone (adb reverse) and a phone on the same Wi-Fi.
@@ -47,8 +47,13 @@ MODES = {
     "missing_images": "Point icon and creative URLs at pictures that do not exist",
     "show_false": "Answer show: false",
     "disabled": "Answer config.enabled: false",
+    "holdout": "Put this player in the hold-out group (decision.holdout: true)",
+    "server_variant": "Choose the variant on the server (decision.variant)",
+    "legacy_backend": "Ask the game to switch back to the C# backend next launch",
+    "schema_v2": "Answer schema_version 2, which this SDK must refuse",
 }
-EVENT_TYPES = {"seen", "tapped", "closed", "error"}
+EVENT_TYPES = {"seen", "tapped", "closed", "error", "holdout"}
+BACKENDS = {"kmp", "csharp"}
 REQUIRED_EVENT_FIELDS = ("app_key", "player", "type", "target_id", "experiment_id", "variant", "event_id", "ts")
 ICON_POSITIONS = ("top_right", "top_left", "bottom_right", "bottom_left")
 MAX_SLOW_SECONDS = 120
@@ -61,7 +66,8 @@ class State:
         self.slow_seconds = slow_seconds
         self.seen_event_ids = set()
         self.recent_events = deque(maxlen=30)
-        self.counts = {"promo_requests": 0, "events": 0, "errors": 0, "duplicates": 0}
+        self.counts = {"promo_requests": 0, "events": 0, "errors": 0, "holdouts": 0, "duplicates": 0}
+        self.last_request = None
 
 
 
@@ -112,6 +118,9 @@ def load_promo(base, mode):
     with open(PROMO_FILE, encoding="utf-8") as f:
         raw = f.read().replace("{base}", base)
     answer = json.loads(raw)
+    answer.setdefault("schema_version", 1)
+    for item in answer.get("items", []):
+        item.setdefault("format", "icon_fullscreen")
     if mode == "missing_images":
         for item in answer.get("items", []):
             item["icon_url"] = base + "/static/does-not-exist-icon.png"
@@ -121,6 +130,16 @@ def load_promo(base, mode):
         answer["show"] = False
     elif mode == "disabled":
         answer.setdefault("config", {})["enabled"] = False
+    elif mode == "holdout":
+        answer["decision"] = {"holdout": True}
+    elif mode == "server_variant":
+        variants = answer.get("config", {}).get("experiment", {}).get("variants", [])
+        if variants:
+            answer["decision"] = {"variant": variants[-1]["name"]}
+    elif mode == "legacy_backend":
+        answer["client"] = {"legacy_backend": True}
+    elif mode == "schema_v2":
+        answer["schema_version"] = 2
     return answer
 
 
@@ -136,6 +155,8 @@ def validate_event(event):
         return "empty event_id"
     if event["type"] == "error" and not (isinstance(event.get("reason"), str) and event["reason"]):
         return "error event needs a reason"
+    if "backend" in event and event["backend"] not in BACKENDS:
+        return "unknown backend " + str(event["backend"])
     return None
 
 
@@ -353,6 +374,9 @@ def make_handler(state, pictures):
             except ValueError:
                 request = None
             print("  promo request:", json.dumps(request))
+            if isinstance(request, dict):
+                with state.lock:
+                    state.last_request = request
             if self.misbehave():
                 return
             if state.mode == "broken_json":
@@ -388,6 +412,8 @@ def make_handler(state, pictures):
                     state.counts["events"] += 1
                     if event["type"] == "error":
                         state.counts["errors"] += 1
+                    elif event["type"] == "holdout":
+                        state.counts["holdouts"] += 1
                     state.recent_events.appendleft(event)
                     with open(EVENTS_LOG, "a", encoding="utf-8") as log:
                         log.write(json.dumps(event) + "\n")
@@ -437,6 +463,7 @@ def make_handler(state, pictures):
                     "slow_seconds": state.slow_seconds,
                     "counts": dict(state.counts),
                     "recent": list(state.recent_events),
+                    "last_request": state.last_request,
                 }
             promo = {"text": None, "version": None, "data": None, "error": None, "warnings": []}
             try:
@@ -508,6 +535,7 @@ def admin_reset(handler, body):
     state = handler.server_state
     with state.lock:
         state.recent_events.clear()
+        state.last_request = None
         for key in state.counts:
             state.counts[key] = 0
     print("== counters reset")

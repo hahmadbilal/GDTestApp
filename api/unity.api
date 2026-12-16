@@ -1,0 +1,28 @@
+// C ABI (Plugins/iOS/GDPromoCoreBridge.mm)
+extern "C" int GDPromoCore_Start(const char* appKey, const char* serverUrl, const char* optionsJson, const char* callbackObject);
+extern "C" void GDPromoCore_SetLevel(int level);
+extern "C" void GDPromoCore_SetVerbose(int verbose);
+extern "C" int GDPromoCore_IconTapped(void);
+extern "C" const char* GDPromoCore_StateJson(void);
+extern "C" const char* GDPromoCore_Version(void);
+extern "C" void GDPromoCore_Stop(void);
+
+// C# (GDPromo.cs)
+public static class GDPromo
+public static event Action OnPromoOpened;
+public static event Action OnPromoClosed;
+public static int Level
+public static bool IsPromoOpen
+public static bool VerboseLogging
+public static void Init(string appKey, string serverUrl)
+public static void SetLevel(int level)
+
+// C# (GDPromoSettings.cs)
+public enum GDPromoBackend
+public sealed class GDPromoPromotedGame
+public string Package;
+public string IosScheme;
+public sealed class GDPromoSettings : ScriptableObject
+public const string ResourceName
+public GDPromoBackend Backend
+public List<GDPromoPromotedGame> PromotedGames

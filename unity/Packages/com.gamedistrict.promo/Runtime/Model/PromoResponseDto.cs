@@ -10,7 +10,14 @@ namespace GameDistrict.Promo.Model
         public int refresh_seconds = -1;
         public int retry_seconds = -1;
         public ConfigDto config;
+        public ClientDto client;
         public ItemDto[] items;
+    }
+
+    [Serializable]
+    internal sealed class ClientDto
+    {
+        public bool legacy_backend;
     }
 
     [Serializable]

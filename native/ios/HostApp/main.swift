@@ -1,38 +1,12 @@
 import UIKit
 
-// Spike criterion 11 (iOS): a minimal native app without Unity. Load (start + state), show (icon tap ->
-// core -> onShowPromo -> own full-screen view controller), close (dismiss -> promoClosed).
-// Launch arguments: -auto taps the icon and closes the promo by itself; -crash traps in the state
-// callback so the stack runs through the core (criterion 10).
-let server = URL(string: "https://gdpromo-demo-ahmad.spiderbyte-s-5860.chatgpt.site")!
-let games = #"[{"package":"com.example.game1","ios_scheme":"gdgame1"},{"package":"com.example.game2","ios_scheme":"gdgame2"},{"package":"com.example.game3","ios_scheme":"gdgame3"},{"package":"com.example.game4","ios_scheme":"gdgame4"}]"#
+// Native iOS host without Unity, on the Swift facade. It draws only the icon; the SDK's own container
+// shows the promo. Launch arguments: -auto taps the icon once it shows; -crash traps in the state callback
+// so the stack runs through the core (criterion 10); -server <url> (default: the fake server on localhost).
 let args = ProcessInfo.processInfo.arguments
+let server = URL(string: args.firstIndex(of: "-server").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } ?? "http://localhost:9000")!
+let games = #"[{"package":"com.example.game1","ios_scheme":"gdgame1"},{"package":"com.example.game2","ios_scheme":"gdgame2"},{"package":"com.example.game3","ios_scheme":"gdgame3"},{"package":"com.example.game4","ios_scheme":"gdgame4"}]"#
 func log(_ s: String) { NSLog("GDPromoHost: %@", s) }
-
-final class PromoViewController: UIViewController {
-    let state: GDPromoState
-    init(state: GDPromoState) { self.state = state; super.init(nibName: nil, bundle: nil); modalPresentationStyle = .fullScreen }
-    required init?(coder: NSCoder) { fatalError() }
-    override func viewDidLoad() {
-        view.backgroundColor = UIColor(red: 0.08, green: 0.16, blue: 0.35, alpha: 1)
-        let title = UILabel(); title.numberOfLines = 0; title.textAlignment = .center; title.textColor = .white
-        title.font = .systemFont(ofSize: 28)
-        title.text = "\(state.name ?? "")\n\(state.storeId ?? "")\n(native full-screen container)"
-        let close = UIButton(type: .system); close.setTitle("Close", for: .normal); close.titleLabel?.font = .systemFont(ofSize: 24)
-        close.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [title, close]); stack.axis = .vertical; stack.spacing = 24
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
-        NSLayoutConstraint.activate([stack.centerXAnchor.constraint(equalTo: view.centerXAnchor), stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-                                     stack.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.9)])
-    }
-    @objc func closeTapped() {
-        dismiss(animated: false) {
-            GDPromo.shared.promoClosed()
-            log("close: promoClosed, promoShowing \(GDPromo.shared.isPromoShowing)")
-        }
-    }
-}
 
 final class HostViewController: UIViewController {
     let status = UILabel(), icon = UIButton(type: .system)
@@ -50,26 +24,22 @@ final class HostViewController: UIViewController {
                                      stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24)])
         let promo = GDPromo.shared
         promo.onStateChanged = { [weak self] s in self?.render(s) }
-        promo.onShowPromo = { [weak self] s in
-            log("show: renderer shows item \(s.itemId ?? 0) \(s.storeId ?? "")")
-            let vc = PromoViewController(state: s)
-            self?.present(vc, animated: false)
-            if args.contains("-auto") { DispatchQueue.main.asyncAfter(deadline: .now() + 4) { vc.closeTapped() } }
-        }
+        promo.onPromoOpened = { log("opened") }
+        promo.onPromoClosed = { log("closed") }
         promo.setLevel(10)
         let ok = promo.start(appKey: "host-key", serverURL: server, promotedGamesJSON: games)
         log("load: version \(GDPromo.version) start \(ok)")
     }
     func render(_ s: GDPromoState) {
         if args.contains("-crash") { fatalError("forced host crash from the core's state callback") }
-        log("state visible=\(s.iconVisible) variant=\(s.variant) item=\(s.itemId ?? 0) store=\(s.storeId ?? "") error=\(s.lastError ?? "")")
+        log("state visible=\(s.iconVisible) variant=\(s.variant) item=\(s.itemId ?? 0) icon=\(s.iconPath ?? "")")
         icon.isEnabled = s.iconVisible
-        status.text = s.iconVisible ? "icon visible: \(s.name ?? "")" : "icon hidden"
+        status.text = s.iconVisible ? "icon visible: item \(s.itemId ?? 0)" : "icon hidden"
         if args.contains("-auto"), s.iconVisible, !tapped { tapped = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.tapIcon() } }
     }
     @objc func tapIcon() {
         let shown = GDPromo.shared.iconTapped()
-        log("show: iconTapped -> \(shown), promoShowing \(GDPromo.shared.isPromoShowing)")
+        log("show: iconTapped -> \(shown)")
     }
 }
 

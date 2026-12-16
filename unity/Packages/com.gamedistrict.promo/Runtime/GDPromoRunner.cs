@@ -75,7 +75,7 @@ namespace GameDistrict.Promo
         {
             if (_instance != null) return _instance;
             var go = new GameObject(RunnerObjectName);
-            DontDestroyOnLoad(go);
+            if (Application.isPlaying) DontDestroyOnLoad(go);
             _instance = go.AddComponent<GDPromoRunner>();
             _instance.Setup();
             return _instance;
@@ -314,6 +314,7 @@ namespace GameDistrict.Promo
                 return;
             }
 
+            ApplyBackendFlag(settings);
             _fetchFailures = 0;
             _retrySeconds = settings.RetrySeconds;
             _nextFetchAt = Time.realtimeSinceStartup + settings.RefreshSeconds;
@@ -323,6 +324,22 @@ namespace GameDistrict.Promo
             // The kill switch closes an open promo at once; other changes wait until it closes.
             if (_fullscreenOpen && settings.Enabled) _pendingSettings = settings;
             else ApplySettings(settings);
+        }
+
+        // Remote rollback (ADR-0008): the answer picks the backend for the next launch in Kmp builds.
+        private void ApplyBackendFlag(PromoSettings settings)
+        {
+            try
+            {
+                if (BackendNext.ApplyLegacyFlag(_prefs, settings.LegacyBackend, GDPromoSettings.Current.Backend))
+                {
+                    PromoLog.Info("next launch uses the " + (settings.LegacyBackend ? "C#" : "KMP") + " backend");
+                }
+            }
+            catch (Exception e)
+            {
+                PromoLog.Warn("could not store the backend choice: " + e.Message);
+            }
         }
 
         private void ScheduleRetry()
