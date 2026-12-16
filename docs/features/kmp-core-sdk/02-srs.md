@@ -1,5 +1,5 @@
 # KMP core for the GDPromo SDK — Software Requirements Specification
-**Version:** 0.2 · **Date:** 2026-12-16 · **Author:** Ahmad Bilal · **Status:** Draft · **Traces to:** [01-plan.md](01-plan.md) v0.3 · v0.2 applies the owner's answers to Q-1–Q-3 (2026-12-16)
+**Version:** 0.3 · **Date:** 2026-12-16 · **Author:** Ahmad Bilal · **Status:** Draft · **Traces to:** [01-plan.md](01-plan.md) v0.3 · v0.2 applied the owner's answers to Q-1–Q-3; v0.3 applies the remaining Q-3 answers and Q-4 (2026-12-16)
 
 ## 1. Introduction
 **1.1 Purpose.** States what the client SDK must do after its logic moves into a shared KMP core: the behavior it must keep from the current C# plug-in, the new behavior (native full-screen container, disk cache, contract additions), and the extension paths the plan requires. It says *what*, not *how*; class names and module layout belong in `03-design.md`.
@@ -39,7 +39,7 @@
 
 **2.3 Assumptions and dependencies.**
 - The `/v1/promo` and `/v1/events` endpoints keep their current shape; additions are backward compatible.
-- The brain owner agrees the contract additions (FR-80 to FR-84) in Phase 3.
+- Ahmad Bilal owns the contract with the current server (`server/fake_server.py`) and agrees the additions (FR-80 to FR-84) in Phase 3; the fake server is updated to match.
 - Games keep calling the existing C# API; no game code change is needed to adopt the KMP backend.
 - JDK 17 or 21 is installed before any Kotlin build.
 
@@ -181,8 +181,8 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 | FR-48 | `enabled: false` shall close an open promo at once, hide the icon, and pause event sending until enabled again. | Must | Promo open, answer with `enabled:false` → container closes, `OnPromoClosed` once; queued events not sent. | U-26 · TC-PM-11, TC-PM-22 |
 | FR-49 | Any other setting change that arrives while the promo is open shall be applied after it closes. | Must | Per TC-PM-23. | U-25 |
 | FR-60 | A failed fetch (timeout, offline, HTTP error, bad answer) shall show no new promo and retry after `retry_seconds × 2^(failures−1)`, capped at 900 s, with ±20 % jitter. | Must | Delays grow and are capped; each within ±20 % of nominal. | U-48 · TC-EM-22, TC-PM-03–08 |
-| FR-61 | When a fetch fails, the SDK shall keep using the last good answer it has (in memory or on disk) instead of hiding the promo, as long as that answer is younger than the cache maximum age `[proposed: 7 days]`. A newer good answer always replaces it, and an answer with `enabled: false` hides everything at once (FR-48). This replaces v0.1's rule that hid the promo after `2 × refresh_seconds + 5 s` without a new answer. | Must | Good answer, then server down for 3 refreshes → icon still shown; server back with `enabled:false` → icon hidden on that answer; answer older than the maximum age → no promo. | Owner decision 2026-12-16 (Q-3) · changes U-48 / TC-MAN-04 |
-| FR-62 | The last good answer and its images shall be kept on disk. At launch, if a cached answer and all its images are available (and within the maximum age of FR-61), the SDK shall use it straight away, then fetch the latest answer as soon as the network allows and apply it on the next opportunity (at once for the kill switch; after close if a promo is open, per FR-49). | Must | Good answer cached, app killed, relaunched offline → icon shows when eligible; network returns with changed settings → new settings applied after the next fetch; with `enabled:false` → icon hidden, open promo closed. | Owner decision 2026-12-16 (Q-3) · NOTE.md known gap |
+| FR-61 | When a fetch fails, the SDK shall keep using the last good answer it has (in memory or on disk) instead of hiding the promo, as long as that answer is younger than the cache maximum age of 7 days. A newer good answer always replaces it, and an answer with `enabled: false` hides everything at once (FR-48). This replaces v0.1's rule that hid the promo after `2 × refresh_seconds + 5 s` without a new answer. | Must | Good answer, then server down for 3 refreshes → icon still shown; server back with `enabled:false` → icon hidden on that answer; answer older than the maximum age → no promo. | Owner decisions 2026-12-16 (Q-3, 7 days confirmed) · changes U-48 / TC-MAN-04 |
+| FR-62 | The last good answer and its images shall be kept on disk. At launch, if a cached answer and all its images are available (and younger than 7 days, FR-61), the SDK shall use it straight away, then fetch the latest answer as soon as the network allows and apply it on the next opportunity (at once for the kill switch; after close if a promo is open, per FR-49). | Must | Good answer cached, app killed, relaunched offline → icon shows when eligible; network returns with changed settings → new settings applied after the next fetch; with `enabled:false` → icon hidden, open promo closed. | Owner decision 2026-12-16 (Q-3) · NOTE.md known gap |
 | FR-63 | Image downloads shall time out after 15 s; images ≤ 8 px or > 4096 px in either dimension, or that fail to decode, count as missing; missing images make the item unshowable and record `missing_images`. | Must | Given a 404 icon, then no icon and one `error` event with the item id. | U-46 · TC-PM-07, TC-PM-35 |
 | FR-64 | The image cache shall be capped at 20 MB and evict least recently used files; cached files shall be validated before use; images of the cached answer are evicted last. | Must | Given a full cache, when a new image is stored, then the oldest unused file is removed; a corrupt file is re-downloaded. | Owner decision 2026-12-16 (Q-3) |
 
@@ -207,13 +207,13 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 | FR-75 | In the Unity Editor (no native layer) the SDK shall run against a stub that replays recorded core messages or a live desktop core (decided in Phase 3), show the icon with uGUI and a placeholder full-screen, and never throw. | Must | Play mode with no device: icon appears for the sample server, tap shows the placeholder, callbacks fire. | Assessment §6.1, UC-10 |
 | FR-76 | The SDK shall log through one switch (`VerboseLogging`): errors always, details only when verbose. | Should | Given verbose off, then only errors are logged. | U-7 |
 
-### 4.12 Contract additions (agree with the brain owner in Phase 3)
+### 4.12 Contract additions (agreed by the contract owner, Ahmad Bilal, in Phase 3)
 | ID | Requirement | Pri | Acceptance criteria | Traces to |
 |---|---|---|---|---|
 | FR-80 | Requests shall add `sdk_version`, `platform` (`android`/`ios`), `host` (`unity`, later `max`, `native`), and `capabilities` (formats and creative types the client can render). | Must | Request body contains the four fields; server ignoring them changes nothing. | Plan §6.2 · ANSWERS.md §2 |
 | FR-81 | Answers may carry a `schema_version`; the client shall accept versions it knows and treat a higher major version as no promo, without errors beyond one `bad_answer` event. | Must | Given `schema_version: 2` on a v1 client → no promo, one `bad_answer`. | Edge: old schema |
 | FR-82 | Answers may carry a server decision (`variant`, `holdout`) per player; `holdout: true` shall mean no promo is shown and a `holdout` event is recorded once per session. | Must | Given `holdout: true`, then no icon, one `holdout` event per session. | Owner decision 2026-12-16 (Q-3) · roadmap 10 % hold-out |
-| FR-83 | No separate tracking-URL fields are added: the SDK shall use the URLs the answer already provides for each item as given (icon, creative, store), and click-outs go through the item's store URL. `[to confirm: reading of 'URL is already provided']` | Must | Given an item, then only its provided URLs are requested; Install opens its store URL per FR-51/FR-52. | Owner answer 2026-12-16 (Q-3) |
+| FR-83 | No separate tracking-URL fields are added: the SDK shall use the URLs the answer already provides for each item as given (icon, creative, store), and click-outs go through the item's store URL. | Must | Given an item, then only its provided URLs are requested; Install opens its store URL per FR-51/FR-52. | Owner decision 2026-12-16 (Q-3, reading confirmed) |
 | FR-84 | Unknown formats or creative types in an answer shall be skipped, and the rest used. | Must | Given an item with only a `video` creative and one with `still`, then the `still` item is shown. | Plan §6.2 |
 
 ### 4.13 Extension paths (interfaces now, built later)
@@ -232,9 +232,9 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 |---|---|---|---|
 | NFR-01 | Size, iOS | Thinned install size of the sample app grows ≤ 1.5 MB (stretch ≤ 1.0 MB), arm64 | App Thinning Size Report, with vs without |
 | NFR-02 | Size, Android | Release APK grows ≤ 300 KB after R8 (stretch ≤ 150 KB) | APK diff with vs without, sample + one real game |
-| NFR-03 | Main thread | Game-facing calls return in < 100 ms (parity); SDK main-thread work ≤ 1 ms per frame on average and ≤ 4 ms worst frame `[proposed]` on the reference device | Unity Profiler capture, 5 min session with failures |
+| NFR-03 | Main thread | Game-facing calls return in < 100 ms (parity); SDK main-thread work ≤ 1 ms per frame on average and ≤ 4 ms worst frame (confirmed 2026-12-16) on the reference device | Unity Profiler capture, 5 min session with failures |
 | NFR-04 | Init time | `Init` to first request sent ≤ current C# value + 10 % (baseline TBD, open question) | Device measurement, 10 cold starts each |
-| NFR-05 | Memory | Peak SDK memory with a full-screen promo open ≤ 2 × decoded creative size + 5 MB `[proposed]` | Android Studio / Instruments memory capture |
+| NFR-05 | Memory | Peak SDK memory with a full-screen promo open ≤ 2 × decoded creative size + 5 MB (confirmed 2026-12-16) | Android Studio / Instruments memory capture |
 | NFR-06 | Network | One promo request per refresh; request ≤ 2 KB; answer cap 256 KB; one image download per URL per cache lifetime | Proxy capture over 30 min |
 | NFR-07 | Dependencies | Only `kotlin-stdlib` at runtime on Android; one static Kotlin framework on iOS; no AndroidX | Gradle dependency report; `otool -L` / link map |
 | NFR-08 | Compatibility, Unity | Supported Unity versions: **2022.3.62f2** (oldest) and **6000.3.6f1**; the sample project's 6000.6.11f1 stays in the build matrix as the development version. IL2CPP with Medium and High stripping works on each | Build matrix (Android + iOS per version) + device smoke test |
@@ -301,15 +301,15 @@ The full checklist walk, item by item, is in [edge-cases-walk.md](evidence/2-req
 | X-9 | Unknown creative type or format | Skipped | FR-84 |
 | X-10 | Hold-out player taps nothing but data is still needed | `holdout` event once per session | FR-82 |
 | X-11 | Kotlin/Native and the Swift facade must run on iOS 12.0, and the Kotlin AAR must build with Unity 2022.3's older Gradle/AGP and R8 | Checked in the spike on both Unity versions; if a Kotlin version can't target iOS 12.0, pin an older one or treat it as a no-go input | NFR-09, NFR-10 |
-| X-12 | Cached promo shown offline after the campaign ended on the server | Accepted until the next successful fetch; bounded by the maximum age | FR-61, FR-62 |
+| X-12 | Cached promo shown offline after the campaign ended on the server | Accepted until the next successful fetch; never older than 7 days | FR-61, FR-62 |
 
 ## 9. Open questions
 | # | Question | Owner | Due |
 |---|---|---|---|
 | Q-1 | ~~Oldest Unity version and min iOS~~ **Resolved 2026-12-16:** Unity 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0) | Ahmad Bilal | Done |
 | Q-2 | ~~minSdk~~ **Resolved 2026-12-16:** Android 7.1 (API 25) | Ahmad Bilal | Done |
-| Q-3 | Partly resolved 2026-12-16 (FR-45, FR-62, FR-64, FR-72, FR-74, FR-82). Still to confirm: the cache maximum age (FR-61, proposed 7 days); my reading of FR-83; NFR-03 frame budget; NFR-05 memory budget; the edge-case additions: RTL mirroring of Close/Install, installed re-check before showing, skipping self-promotion, presenting from the top-most view controller | Ahmad Bilal | Before SRS sign-off |
-| Q-4 | Contract additions FR-80–FR-84 accepted by the brain owner | Brain owner (TBD) | Phase 3 |
+| Q-3 | Resolved 2026-12-16 except the edge-case additions from the walk, still to confirm: RTL mirroring of Close/Install, installed re-check before showing, skipping self-promotion, presenting from the top-most view controller. Confirmed: cache maximum age 7 days, FR-83 reading, NFR-03, NFR-05 | Ahmad Bilal | Before SRS sign-off |
+| Q-4 | ~~Brain contract owner~~ **Resolved 2026-12-16:** Ahmad Bilal owns the request/response contract with the current server (`server/fake_server.py`); FR-80–FR-84 are agreed by him in Phase 3 | Ahmad Bilal | Phase 3 |
 | Q-5 | Editor behavior: replay recorded messages vs a desktop build of the core (FR-75) | Ahmad Bilal | Phase 3 |
 | Q-6 | Android container: Activity vs overlay View (FR-46) | Ahmad Bilal | Phase 3 (spike) |
 | Q-7 | SDK init-time baseline on the C# backend (NFR-04) | Ahmad Bilal | Before Phase 6 |

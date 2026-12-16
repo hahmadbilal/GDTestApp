@@ -11,7 +11,7 @@
 | Phase | State | Doc | Notes |
 |---|---|---|---|
 | 1 Planning | ✅ Done | [01-plan.md](01-plan.md) | v0.3 approved 2026-12-16 |
-| 2 Requirements & Analysis | 🟡 In progress | [02-srs.md](02-srs.md) | v0.2 draft with the owner's answers to Q-1–Q-3; awaiting the rest of Q-3, Q-4 and sign-off |
+| 2 Requirements & Analysis | 🟡 In progress | [02-srs.md](02-srs.md) | v0.3 draft; awaiting the edge-case additions and sign-off |
 | 3 Design | ⬜ Not started | 03-design.md | Includes KMP spike + approach ADR |
 | 4 TDD | ⬜ Not started | 04-test-plan.md | |
 | 5 Implementation | ⬜ Not started | | |
@@ -26,12 +26,12 @@
 - ✅ G1.4 Resources and timeline (milestones with sizes and dependencies; calendar dates set at design sign-off). Proof: [plan sign-off](evidence/1-planning/signoff-plan.md)
 - ✅ G1.5 Top risks with mitigations and owners. Proof: [plan sign-off](evidence/1-planning/signoff-plan.md)
 ### G2 Requirements
-- ❌ G2.1 Every FR/NFR has an ID and acceptance criteria. Draft done ([02-srs.md](02-srs.md) v0.2). Missing: SRS sign-off; rest of Q-3 (cache max age, FR-83 reading, NFR-03, NFR-05, edge-case additions)
+- ❌ G2.1 Every FR/NFR has an ID and acceptance criteria. Draft done ([02-srs.md](02-srs.md) v0.2). Missing: SRS sign-off; edge-case additions in Q-3
 - ❌ G2.2 Use cases cover all actors (UC-01–UC-11). Missing: SRS sign-off
 - ✅ G2.3 Impact analysis on existing flows done (02-srs.md §6, 23 rows). Proof: [impact search](evidence/2-requirements/impact-search-20261216-114215.md)
 - ✅ G2.4 Flowchart + sequence diagram(s) present (1 flowchart, 4 sequence, 2 state). Proof: [render check](evidence/2-requirements/diagrams-render.md)
 - ✅ G2.5 Edge-case checklist walked. Proof: [edge-case walk](evidence/2-requirements/edge-cases-walk.md)
-- ❌ G2.6 Open questions = 0 or assigned. Q-1, Q-2 resolved. Missing: owner for Q-4 (brain contract owner TBD); rest of Q-3 due before sign-off
+- ❌ G2.6 Open questions = 0 or assigned. Q-1, Q-2, Q-4 resolved; all others assigned to Ahmad Bilal. Missing: SRS sign-off (edge-case additions in Q-3 decided at sign-off)
 ### G3 Design
 - ❌ G3.1–G3.12 Not started
 ### G4 TDD
@@ -46,11 +46,11 @@
 ## Open questions
 - [x] Oldest Unity version to support — resolved 2026-12-16: 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0)
 - [x] Android minSdk — resolved 2026-12-16: API 25 (Android 7.1)
-- [ ] Rest of SRS Q-3: cache maximum age (proposed 7 days), FR-83 reading, NFR-03 and NFR-05 budgets, edge-case additions — Ahmad Bilal, before SRS sign-off
+- [ ] SRS Q-3 edge-case additions: RTL mirroring, installed re-check before showing, skip self-promotion, top-most view controller — Ahmad Bilal, before SRS sign-off
 - [ ] Android full-screen container: separate Activity (pauses Unity) or overlay View? — Ahmad Bilal, Phase 3
 - [ ] SDK init-time baseline on the current C# core — Ahmad Bilal, before Phase 6
 - [ ] Is EDM4U acceptable as a hard requirement for games? — Ahmad Bilal, before G3
-- [ ] Who owns the brain/server request-response contract? — Ahmad Bilal, before Phase 3
+- [x] Who owns the brain/server request-response contract? — resolved 2026-12-16: Ahmad Bilal, with the current server
 - [ ] Who reviews iOS work? — Ahmad Bilal, before Phase 5 iOS
 - [ ] Which game(s) pilot the native core, and which crash reporter do they use? — Ahmad Bilal, before Phase 6
 - [ ] Install JDK 17/21 on the dev Mac — Ahmad Bilal, before the spike
@@ -63,3 +63,4 @@
 - 2026-12-16 G1 closed: plan v0.3 approved by Ahmad Bilal. Phase 2 started.
 - 2026-12-16 SRS v0.1 drafted. Diagrams checked with Mermaid 11 in the built-in browser (no Node on this Mac).
 - 2026-12-16 SRS v0.2 with the owner's answers: Unity 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0); Android minSdk 25; promo closes when the app goes to background; cached promo shown offline and kept through fetch failures, latest answer fetched when the network returns, kill switch applied at once; 20 MB image cache; player id never lost when switching backends; remote rollback flag; `holdout` event; no separate tracking URLs (reading to confirm).
+- 2026-12-16 SRS v0.3: cache maximum age 7 days; FR-83 reading confirmed (no separate tracking URLs); NFR-03 and NFR-05 budgets confirmed; Ahmad Bilal owns the request/response contract with the current server.
