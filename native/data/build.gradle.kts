@@ -6,6 +6,7 @@ plugins {
 }
 
 kotlin {
+    applyDefaultHierarchyTemplate()
     jvm()
     androidTarget { compilerOptions { jvmTarget.set(JvmTarget.JVM_11) } }
     iosArm64()
@@ -14,6 +15,11 @@ kotlin {
     sourceSets {
         commonMain.dependencies { implementation(project(":model")); implementation(project(":domain")) }
         commonTest.dependencies { implementation(kotlin("test")) }
+        // HttpURLConnection code shared by the JVM test target and Android.
+        val jvmSharedMain by creating { dependsOn(commonMain.get()) }
+        jvmMain.get().dependsOn(jvmSharedMain)
+        androidMain.get().dependsOn(jvmSharedMain)
+        all { languageSettings { optIn("kotlinx.cinterop.ExperimentalForeignApi"); optIn("kotlinx.cinterop.BetaInteropApi") } }
     }
 }
 
