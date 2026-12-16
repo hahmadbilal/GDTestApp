@@ -1,0 +1,30 @@
+#!/bin/bash
+# Impact search for kmp-core-sdk: every module, public API, callback, config key, event, storage key,
+# bridge call and server endpoint the KMP core replaces or touches. Run from the repo root.
+P=unity/Packages/com.gamedistrict.promo
+S="unity/Assets android-plugin/gdpromo/src $P server docs/INTEGRATION.md"
+run() { echo; echo "### $1"; echo "\$ $2"; eval "$2" || echo "(no hits)"; }
+run "1. Public C# API (game-facing)" "grep -rn 'public static' $P/Runtime/GDPromo.cs"
+run "2. Callers of the public API outside the package (sample game)" "grep -rn 'GDPromo\.\(Init\|SetLevel\|OnPromoOpened\|OnPromoClosed\|IsPromoOpen\|VerboseLogging\|Level\)' unity/Assets --include=*.cs"
+run "3. Runtime C# files (logic to move into the KMP core or keep as shell)" "find $P/Runtime -name '*.cs' | sort | xargs wc -l"
+run "4. Android bridge calls from C#" "grep -rn 'AndroidJavaClass\|AndroidJavaObject\|AndroidJavaProxy\|CallStatic' $P/Runtime"
+run "5. iOS bridge calls from C#" "grep -rn 'DllImport\|__Internal\|MonoPInvokeCallback' $P/Runtime"
+run "6. Native-to-C# callbacks" "grep -rn 'UnitySendMessage\|OnStoreSheetClosed' $P android-plugin/gdpromo/src"
+run "7. Native Android library public methods" "grep -rn 'public static' android-plugin/gdpromo/src/main"
+run "8. Native iOS exported functions" "grep -n 'extern \"C\"\|^[a-zA-Z].*GDPromo[A-Za-z]*(' $P/Plugins/iOS/GDPromoNative.mm"
+run "9. Hard-coded promoted-game lists (queries / schemes)" "grep -rn 'com\.example\.game' $P android-plugin/gdpromo/src --include=*.cs --include=*.java --include=*.xml --include=*.mm"
+run "10. Persistent storage keys (PlayerPrefs)" "grep -rn 'gdpromo\.[a-z_]*' $P/Runtime -o | sort | uniq -c"
+run "11. Files written on disk" "grep -rn 'persistentDataPath\|File\.\(Write\|Move\|Delete\|Replace\)' $P/Runtime"
+run "12. Server endpoints used by the client" "grep -rn '/v1/' $P/Runtime server/fake_server.py"
+run "13. Request fields sent" "grep -n 'public [a-z].* [a-z_]*;' $P/Runtime/Model/*Dto.cs"
+run "14. Config keys read from the server answer" "grep -rn 'config\.[a-z_]*\|dto\.[a-z_]*' -o $P/Runtime/Core/ResponseParser.cs | sort -u"
+run "15. Event types and targets" "grep -rn 'public const string' $P/Runtime/Events"
+run "16. Timeouts, caps and clamps (behavior constants)" "grep -rn 'const \|Clamp(\|Min(\|Max(' $P/Runtime --include=*.cs | grep -v 'string Prefix'"
+run "17. Unity lifecycle hooks the core must be told about" "grep -rn 'OnApplicationPause\|OnApplicationFocus\|OnApplicationQuit\|Update()\|StartCoroutine\|Input\.GetKey' $P/Runtime"
+run "18. UI rendering (icon stays in Unity, full-screen moves native)" "grep -rn 'class \|Canvas\|sortingOrder\|safeArea\|EventSystem' $P/Runtime/UI"
+run "19. Build post-processing and manifests" "grep -rln 'PostProcessBuild\|LSApplicationQueriesSchemes\|<queries>' $P android-plugin/gdpromo/src"
+run "20. Tests that pin current behavior" "grep -rhc '\[Test\]\|\[UnityTest\]\|\[TestCase' $P/Tests | paste -sd+ - | bc; grep -rc '@Test' android-plugin/gdpromo/src/test | grep -v ':0'; grep -c 'def test_' server/test_fake_server.py"
+run "21. Docs that promise integration behavior" "grep -n 'Kotlin\|runtime\|depend\|EDM4U\|Gradle' docs/INTEGRATION.md"
+run "22. Package metadata (versions, Unity minimum)" "cat $P/package.json; cat $P/Runtime/GameDistrict.Promo.asmdef"
+run "23. Android build config (minSdk, deps, AndroidX)" "grep -rn 'minSdk\|compileSdk\|targetSdk\|dependencies\|JavaVersion' android-plugin/gdpromo/build.gradle; cat android-plugin/gradle.properties"
+run "24. Existing Kotlin, Swift or KMP code" "find . -path ./unity/Library -prune -o \( -name '*.kt' -o -name '*.kts' -o -name '*.swift' \) -print | grep -v '^./unity/Library' || true"
