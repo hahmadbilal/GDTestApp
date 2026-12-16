@@ -8,6 +8,10 @@ import com.gamedistrict.promo.domain.KeyValueStore
 import com.gamedistrict.promo.domain.MainQueue
 import com.gamedistrict.promo.domain.ServerUrl
 import com.gamedistrict.promo.domain.StoreLauncher
+import com.gamedistrict.promo.domain.FileStore
+import com.gamedistrict.promo.domain.ImageDownloader
+import com.gamedistrict.promo.domain.ImageProbe
+import com.gamedistrict.promo.domain.WorkQueue
 import com.gamedistrict.promo.model.PromoState
 import kotlin.native.ObjCName
 import kotlin.random.Random
@@ -52,6 +56,10 @@ class GDPromoCore internal constructor(
     private val main: MainQueue,
     private val installedApps: InstalledApps,
     private val storeLauncher: StoreLauncher,
+    private val work: WorkQueue,
+    private val files: FileStore,
+    private val downloader: ImageDownloader,
+    private val probe: ImageProbe,
     private val wallClock: () -> Long,
 ) {
     private var engine: PromoEngine? = null

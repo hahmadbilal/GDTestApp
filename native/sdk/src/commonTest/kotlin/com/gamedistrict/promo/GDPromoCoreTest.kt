@@ -15,11 +15,14 @@ class GDPromoCoreTest {
     private val http = FakeHttp()
     private val shop = FakeStore()
     private val rec = Recorder()
+    private val files = MemoryFiles()
+    private val downloader = FakeDownloader(files)
+    private val probe = FakeProbe(files)
     private var wall = 1_800_000_000_000L
     private var installed = listOf<String>()
 
     private fun core(platform: String = "android") = GDPromoCore(platform, "com.example.self", http, store, queue,
-        InstalledApps { c -> c.map { it.packageName }.filter { it in installed } }, shop, { wall })
+        InstalledApps { c -> c.map { it.packageName }.filter { it in installed } }, shop, InlineWork(), files, downloader, probe, { wall })
         .also { it.setListener(rec); it.setRenderer(rec) }
 
     private fun opts(player: String? = PLAYER, experiment: String? = null, variant: String? = null) = GDPromoOptions().apply {

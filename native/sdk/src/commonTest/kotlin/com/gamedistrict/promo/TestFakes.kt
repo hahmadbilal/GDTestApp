@@ -36,12 +36,24 @@ internal class ManualQueue : MainQueue {
     fun pendingDelays() = tasks.map { it.first - now }.sorted()
 }
 
+/** Promo requests wait for a reply; event posts are answered with [eventStatus] at once unless [holdEvents]. */
 internal class FakeHttp : HttpClient {
     val requests = ArrayList<Pair<String, String>>()
+    val events = ArrayList<String>()
+    var eventStatus = 200
+    var holdEvents = false
     private val waiting = ArrayList<(HttpResult) -> Unit>()
+    private val eventWaiting = ArrayList<(HttpResult) -> Unit>()
     override fun postJson(url: String, json: String, timeoutSeconds: Int, maxBodyBytes: Int, done: (HttpResult) -> Unit) {
+        if (url.endsWith("/v1/events")) {
+            events += json
+            if (holdEvents) eventWaiting += done else done(HttpResult(eventStatus in 200..299, eventStatus, "{}"))
+            return
+        }
         requests += url to json; waiting += done
     }
+    fun releaseEvents(status: Int = 200) { val w = ArrayList(eventWaiting); eventWaiting.clear(); w.forEach { it(HttpResult(status in 200..299, status, "{}")) } }
+    fun eventsOfType(type: String) = events.filter { it.contains("\"type\":\"$type\"") }
     fun reply(result: HttpResult) = waiting.removeAt(0)(result)
     fun replyOk(body: String) = reply(HttpResult(true, 200, body))
     val pending get() = waiting.size
@@ -79,3 +91,51 @@ internal fun answer(
        "close_delay_seconds":$closeDelay,"max_fullscreen_per_session":$cap,
        "experiment":{"id":"icon_position_test","variants":[{"name":"control","weight":50,"icon_position":"top_right"},{"name":"left","weight":50,"icon_position":"top_left"}]}},
        "items":[$items]}"""
+
+/** Runs tasks inline: disk work is synchronous in tests. */
+internal class InlineWork : com.gamedistrict.promo.domain.WorkQueue {
+    override fun <T> submit(task: () -> T, onMain: (T) -> Unit) = onMain(task())
+}
+
+/** In-memory files. [failNextAppend] simulates a crash while appending: the line is cut in half. */
+internal class MemoryFiles : com.gamedistrict.promo.domain.FileStore {
+    val files = LinkedHashMap<String, String>()
+    var failNextAppend = false
+    override fun readText(name: String) = files[name]
+    override fun writeTextAtomic(name: String, text: String) { files[name] = text }
+    override fun appendText(name: String, text: String) {
+        val t = if (failNextAppend) { failNextAppend = false; text.substring(0, text.length / 2) } else text
+        files[name] = (files[name] ?: "") + t
+    }
+    override fun delete(name: String) { files.remove(name) }
+    override fun exists(name: String) = name in files
+    override fun sizeOf(name: String) = (files[name]?.length ?: 0).toLong()
+    override fun pathOf(name: String) = "/sdk/$name"
+}
+
+/** Downloads succeed at once with [bytes] unless the URL is in [failing]; [held] URLs wait for [release]. */
+internal class FakeDownloader(private val files: MemoryFiles) : com.gamedistrict.promo.domain.ImageDownloader {
+    val urls = ArrayList<String>()
+    val failing = HashSet<String>()
+    val held = HashSet<String>()
+    var bytes = 1000
+    private val waiting = ArrayList<() -> Unit>()
+    override fun download(url: String, name: String, timeoutSeconds: Int, maxBytes: Long, done: (Boolean) -> Unit) {
+        urls += url
+        val finish = { if (url in failing) done(false) else { files.files[name] = url + "|" + "x".repeat(bytes); done(true) } }
+        if (url in held) waiting += finish else finish()
+    }
+    fun release() { val w = ArrayList(waiting); waiting.clear(); w.forEach { it() } }
+}
+
+/** Decides by the URL the fake downloader wrote into the file; 100×100 unless listed in [sizes] (by URL suffix). */
+internal class FakeProbe(private val files: MemoryFiles) : com.gamedistrict.promo.domain.ImageProbe {
+    val sizes = HashMap<String, Pair<Int, Int>?>()
+    override fun size(name: String): Pair<Int, Int>? {
+        val content = files.files[name] ?: return null
+        if (!content.contains('|')) return null // not an image the fake downloader wrote
+        val url = content.substringBefore('|')
+        val hit = sizes.entries.firstOrNull { url.endsWith(it.key) } ?: return 100 to 100
+        return hit.value
+    }
+}
