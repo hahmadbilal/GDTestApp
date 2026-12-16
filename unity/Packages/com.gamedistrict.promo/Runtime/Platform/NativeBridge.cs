@@ -37,9 +37,10 @@ namespace GameDistrict.Promo.Platform
 
     internal static class NativeBridge
     {
-        // Android: must match the <queries> list in the .aar manifest, or Android 11+ hides the package.
-        // iOS: each game must register its scheme; the post-build step lists them in LSApplicationQueriesSchemes.
-        public static readonly PromotedGame[] PromotedGames =
+        // Used when GDPromoSettings lists no games. Android: these are the <queries> in the .aar manifest;
+        // the build adds the settings list to the app manifest. iOS: the post-build step lists the schemes
+        // in LSApplicationQueriesSchemes.
+        public static readonly PromotedGame[] DefaultPromotedGames =
         {
             new PromotedGame("com.example.game1", "gdgame1"),
             new PromotedGame("com.example.game2", "gdgame2"),
@@ -47,9 +48,9 @@ namespace GameDistrict.Promo.Platform
             new PromotedGame("com.example.game4", "gdgame4")
         };
 
-        public static readonly string[] PromotedPackages = Array.ConvertAll(PromotedGames, g => g.Package);
+        public static PromotedGame[] PromotedGames => GDPromoSettings.Current.EffectivePromotedGames();
 
-        public static readonly string[] IosSchemes = Array.ConvertAll(PromotedGames, g => g.IosScheme);
+        public static string[] PromotedPackages => Array.ConvertAll(PromotedGames, g => g.Package);
 
         private static readonly INativePlatform DevicePlatform = new DeviceNativePlatform();
         private static INativePlatform _platform;
@@ -111,7 +112,7 @@ namespace GameDistrict.Promo.Platform
             {
                 try
                 {
-                    if (GDPromo_CanOpenScheme(game.IosScheme) != 0) installed.Add(game.Package);
+                    if (!string.IsNullOrEmpty(game.IosScheme) && GDPromo_CanOpenScheme(game.IosScheme) != 0) installed.Add(game.Package);
                 }
                 catch (Exception e)
                 {
