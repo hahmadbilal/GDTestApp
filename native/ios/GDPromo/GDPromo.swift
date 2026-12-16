@@ -30,6 +30,7 @@ public final class GDPromo {
 
     private let core: GDPCore
     private var listener: ListenerBridge?
+    private var renderer: RendererBridge?
 
     init(core: GDPCore = GDPIos.shared.create()) { self.core = core }
 
@@ -60,6 +61,26 @@ public final class GDPromo {
         core.start(appKey: appKey, serverUrl: serverURL.absoluteString, playerId: playerId, host: "native", promotedGamesJson: promotedGamesJSON)
     }
 
+    /// Called on the main thread when the core decides to show the full-screen promo. Present it in your
+    /// own container and call `promoClosed()` when the player closes it.
+    public var onShowPromo: ((GDPromoState) -> Void)? {
+        didSet {
+            guard let handler = onShowPromo else { renderer = nil; core.setRenderer(renderer: nil); return }
+            let bridge = RendererBridge { json in if let s = GDPromo.decode(json) { handler(s) } }
+            renderer = bridge
+            core.setRenderer(renderer: bridge)
+        }
+    }
+
+    /// The player tapped the promo icon. Returns true when `onShowPromo` was called.
+    @discardableResult
+    public func iconTapped() -> Bool { core.iconTapped() }
+
+    /// The promo shown through `onShowPromo` was closed.
+    public func promoClosed() { core.promoClosed() }
+
+    public var isPromoShowing: Bool { core.promoShowing }
+
     public func setLevel(_ level: Int) { core.setLevel(level: Int32(clamping: level)) }
 
     public func stop() { core.stop() }
@@ -73,4 +94,10 @@ private final class ListenerBridge: NSObject, GDPListener {
     private let handler: (String) -> Void
     init(_ handler: @escaping (String) -> Void) { self.handler = handler }
     func onStateChanged(stateJson: String) { handler(stateJson) }
+}
+
+private final class RendererBridge: NSObject, GDPRenderer {
+    private let handler: (String) -> Void
+    init(_ handler: @escaping (String) -> Void) { self.handler = handler }
+    func showPromo(stateJson: String) { handler(stateJson) }
 }
