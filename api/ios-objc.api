@@ -184,6 +184,8 @@ __attribute__((swift_name("GDPCore.Companion")))
 + (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
 + (instancetype)companion;
 @property (class, readonly, getter=shared) GDPCoreCompanion *shared;
+/** True when [start] would accept this key and URL; for hosts that start the core asynchronously. */
+- (BOOL)canStartAppKey:(NSString *)appKey serverUrl:(NSString *)serverUrl;
 @property (readonly) NSString *VERSION;
 @end
 /** iOS factory. ObjC: `[[GDPIos shared] createWithOpener:opener]`. Call on the main thread. */

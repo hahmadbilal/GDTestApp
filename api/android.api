@@ -47,6 +47,7 @@ public final class com.gamedistrict.promo.GDPromoCore {
   public static final com.gamedistrict.promo.GDPromoRenderer access$getRenderer$p(com.gamedistrict.promo.GDPromoCore);
 }
 public final class com.gamedistrict.promo.GDPromoCore$Companion {
+  public final boolean canStart(java.lang.String, java.lang.String);
   public com.gamedistrict.promo.GDPromoCore$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
 }
 final class com.gamedistrict.promo.GDPromoCore$Output implements com.gamedistrict.promo.EngineOutput {
