@@ -57,9 +57,13 @@ interface WorkQueue {
  */
 interface FileStore {
     fun readText(name: String): String?
-    /** Writes a temporary file, then renames it over [name], so readers never see half a file. */
-    fun writeTextAtomic(name: String, text: String)
-    fun appendText(name: String, text: String)
+    /**
+     * Writes a temporary file, then renames it over [name], so readers never see half a file.
+     * Never throws: returns false when the write failed (disk full, no permission).
+     */
+    fun writeTextAtomic(name: String, text: String): Boolean
+    /** Never throws: returns false when the append failed. */
+    fun appendText(name: String, text: String): Boolean
     fun delete(name: String)
     fun exists(name: String): Boolean
     fun sizeOf(name: String): Long

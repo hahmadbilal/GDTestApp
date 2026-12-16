@@ -14,15 +14,17 @@ import java.util.concurrent.Executors
 class JavaFileStore(private val root: File) : FileStore {
     private fun file(name: String) = if (name.startsWith("/")) File(name) else File(root, name)
     override fun readText(name: String): String? = file(name).takeIf { it.isFile }?.readText()
-    override fun writeTextAtomic(name: String, text: String) {
+    override fun writeTextAtomic(name: String, text: String): Boolean {
         val target = file(name); target.parentFile?.mkdirs()
         val tmp = File(target.path + ".tmp")
         FileOutputStream(tmp).use { it.write(text.toByteArray()); it.fd.sync() }
         if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
+        return true
     }
-    override fun appendText(name: String, text: String) {
+    override fun appendText(name: String, text: String): Boolean {
         val target = file(name); target.parentFile?.mkdirs()
         FileOutputStream(target, true).use { it.write(text.toByteArray()); it.fd.sync() }
+        return true
     }
     override fun delete(name: String) { file(name).delete() }
     override fun exists(name: String) = file(name).isFile

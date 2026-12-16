@@ -103,11 +103,15 @@ internal class InlineWork : com.gamedistrict.promo.domain.WorkQueue {
 internal class MemoryFiles : com.gamedistrict.promo.domain.FileStore {
     val files = LinkedHashMap<String, String>()
     var failNextAppend = false
+    /** Disk full: every write fails and changes nothing. */
+    var failWrites = false
     override fun readText(name: String) = files[name]
-    override fun writeTextAtomic(name: String, text: String) { files[name] = text }
-    override fun appendText(name: String, text: String) {
+    override fun writeTextAtomic(name: String, text: String): Boolean { if (failWrites) return false; files[name] = text; return true }
+    override fun appendText(name: String, text: String): Boolean {
+        if (failWrites) return false
         val t = if (failNextAppend) { failNextAppend = false; text.substring(0, text.length / 2) } else text
         files[name] = (files[name] ?: "") + t
+        return true
     }
     override fun delete(name: String) { files.remove(name) }
     override fun exists(name: String) = name in files

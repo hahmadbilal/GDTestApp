@@ -66,19 +66,20 @@ class IosFileStore : FileStore {
     override fun readText(name: String): String? =
         NSData.create(contentsOfFile = pathOf(name))?.let { NSString.create(it, NSUTF8StringEncoding)?.toString() }
 
-    override fun writeTextAtomic(name: String, text: String) {
+    override fun writeTextAtomic(name: String, text: String): Boolean {
         val path = pathOf(name); ensureDir(path)
-        text.encodeToByteArray().toData().writeToFile(path, atomically = true) // temp file + rename
+        return text.encodeToByteArray().toData().writeToFile(path, atomically = true) // temp file + rename
     }
 
-    override fun appendText(name: String, text: String) {
+    override fun appendText(name: String, text: String): Boolean {
         val path = pathOf(name); ensureDir(path)
         if (!fm.fileExistsAtPath(path)) fm.createFileAtPath(path, null, null)
-        val handle = NSFileHandle.fileHandleForWritingAtPath(path) ?: return
+        val handle = NSFileHandle.fileHandleForWritingAtPath(path) ?: return false
         handle.seekToEndOfFile()
         handle.writeData(text.encodeToByteArray().toData())
         handle.synchronizeFile()
         handle.closeFile()
+        return true
     }
 
     override fun delete(name: String) { fm.removeItemAtPath(pathOf(name), null) }

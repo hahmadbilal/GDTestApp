@@ -72,4 +72,21 @@ class JavaFilesTest {
         assertFalse(d.fetch("$base/gone", File(files.pathOf("images/g.img")), 5, 5000))
         assertNull(File(dir, "images").list()?.firstOrNull())
     }
+
+    // Review finding 3: write errors return false instead of throwing on the disk thread.
+    @Test fun writeErrorsReturnFalse() {
+        File(dir, "blocker").writeText("a file where a folder is needed")
+        val files = JavaFileStore(dir)
+        assertFalse(files.appendText("blocker/events.log", "x\n"))
+        assertFalse(files.writeTextAtomic("blocker/answer.json", "{}"))
+        assertTrue(files.appendText("ok.log", "x\n"))
+    }
+
+    @Test fun throwingTaskDoesNotStopTheWorkQueue() {
+        val work = ExecutorWorkQueue(immediate)
+        val done = java.util.concurrent.CountDownLatch(1)
+        work.submit<Int>({ throw IllegalStateException("disk") }) { }
+        work.submit({ 1 }) { done.countDown() }
+        assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS))
+    }
 }
