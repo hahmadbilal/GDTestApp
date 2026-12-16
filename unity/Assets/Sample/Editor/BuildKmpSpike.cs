@@ -49,6 +49,30 @@ namespace GameDistrict.Promo.Sample.Editor
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
+        /// <summary>
+        /// Spike criterion 1: Xcode project for the device (arm64) with or without the KMP backend.
+        /// Arguments: -gdpKmp 0|1 -gdpOut path. The SDK setting is put back after the build.
+        /// </summary>
+        public static void IosSize()
+        {
+            var kmp = Arg("-gdpKmp") == "1";
+            var path = Arg("-gdpOut") ?? "Builds/size/ios";
+            var previous = PlayerSettings.iOS.sdkVersion;
+            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
+            var ok = false;
+            try
+            {
+                Build(BuildTarget.iOS, path, exit: false, out ok, kmp ? Defines : new string[0]);
+                Debug.Log("[GDPromo] size build ios kmp=" + kmp + " ok=" + ok);
+            }
+            finally
+            {
+                PlayerSettings.iOS.sdkVersion = previous;
+                AssetDatabase.SaveAssets();
+            }
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
         private static string Arg(string name)
         {
             var args = System.Environment.GetCommandLineArgs();
