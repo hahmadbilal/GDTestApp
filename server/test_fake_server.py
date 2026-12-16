@@ -126,10 +126,10 @@ class FakeServerTest(unittest.TestCase):
                    "capabilities": {"formats": ["icon_fullscreen"], "creatives": ["still"]}}
         status, body = self.request("POST", "/v1/promo", request)
         self.assertEqual(200, status)
-        self.assertEqual(json.loads(self.promo()[1])["items"], json.loads(body)["items"], "the fields change nothing")
         self.assertEqual("0.2.0", self.state.last_request["sdk_version"])
         state = json.loads(self.request("GET", "/admin/state")[1])
         self.assertEqual("android", state["last_request"]["platform"])
+        self.assertEqual(json.loads(self.promo()[1])["items"], json.loads(body)["items"], "the fields change nothing")
 
     def test_holdout_mode(self):
         self.state.mode = "holdout"
@@ -167,7 +167,7 @@ class FakeServerTest(unittest.TestCase):
         status, _ = self.request("POST", "/v1/events", event("k-1", placement="icon", sdk_version="0.2.0", platform="ios", backend="kmp"))
         self.assertEqual(200, status)
         state = json.loads(self.request("GET", "/admin/state")[1])
-        self.assertEqual("kmp", state["recent_events"][0]["backend"])
+        self.assertEqual("kmp", state["recent"][0]["backend"])
 
     def test_v01_events_still_accepted(self):
         # v0.1 C# sent empty placement and reason on every event.
@@ -334,8 +334,9 @@ class FakeServerTest(unittest.TestCase):
         self.promo()
         self.assertEqual(200, self.request("POST", "/admin/reset", {})[0])
         state = self.admin_state()
-        self.assertEqual({"promo_requests": 0, "events": 0, "errors": 0, "duplicates": 0}, state["counts"])
+        self.assertEqual({"promo_requests": 0, "events": 0, "errors": 0, "holdouts": 0, "duplicates": 0}, state["counts"])
         self.assertEqual([], state["recent"])
+        self.assertIsNone(state["last_request"])
 
     def test_invalid_promo_file(self):
         with open(self.promo_file, "w", encoding="utf-8") as f:
