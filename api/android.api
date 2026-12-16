@@ -1,0 +1,93 @@
+public final class com.gamedistrict.promo.BridgeOptions {
+  public static final com.gamedistrict.promo.BridgeOptions$Companion Companion;
+  public final com.gamedistrict.promo.GDPromoOptions getOptions();
+  public final boolean getVerbose();
+  public com.gamedistrict.promo.BridgeOptions(com.gamedistrict.promo.GDPromoOptions, boolean, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.gamedistrict.promo.BridgeOptions$Companion {
+  public final com.gamedistrict.promo.BridgeOptions parse(java.lang.String);
+  public com.gamedistrict.promo.BridgeOptions$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.gamedistrict.promo.GDPromoAndroid {
+  public static final com.gamedistrict.promo.GDPromoAndroid INSTANCE;
+  public static final com.gamedistrict.promo.GDPromoCore create(android.content.Context);
+}
+final class com.gamedistrict.promo.GDPromoAndroid$create$core$1 extends kotlin.jvm.internal.FunctionReferenceImpl implements kotlin.jvm.functions.Function0<java.lang.Long> {
+  public static final com.gamedistrict.promo.GDPromoAndroid$create$core$1 INSTANCE;
+  public final java.lang.Long invoke();
+  public java.lang.Object invoke();
+}
+public final class com.gamedistrict.promo.GDPromoCore {
+  public static final com.gamedistrict.promo.GDPromoCore$Companion Companion;
+  public static final java.lang.String VERSION;
+  public com.gamedistrict.promo.GDPromoCore(java.lang.String, java.lang.String, com.gamedistrict.promo.domain.HttpClient, com.gamedistrict.promo.domain.KeyValueStore, com.gamedistrict.promo.domain.MainQueue, com.gamedistrict.promo.domain.InstalledApps, com.gamedistrict.promo.domain.StoreLauncher, com.gamedistrict.promo.domain.WorkQueue, com.gamedistrict.promo.domain.FileStore, com.gamedistrict.promo.domain.ImageDownloader, com.gamedistrict.promo.domain.ImageProbe, kotlin.jvm.functions.Function0<java.lang.Long>);
+  public final boolean getVerboseLogging();
+  public final void setVerboseLogging(boolean);
+  public final int getLevel();
+  public final java.lang.String getPlayerId();
+  public final java.lang.String getStateJson();
+  public final boolean getPromoShowing();
+  public final java.lang.String getLastError$gdpromo_native_sdk_release();
+  public final boolean getHoldout$gdpromo_native_sdk_release();
+  public final boolean start(java.lang.String, java.lang.String, com.gamedistrict.promo.GDPromoOptions);
+  public final void setLevel(int);
+  public final void setListener(com.gamedistrict.promo.GDPromoListener);
+  public final void setRenderer(com.gamedistrict.promo.GDPromoRenderer);
+  public final boolean iconTapped();
+  public final void promoShown();
+  public final void promoShowFailed(java.lang.String);
+  public final void closeRequested(java.lang.String);
+  public final void installTapped();
+  public final void promoDismissed();
+  public final void onBackground();
+  public final void onForeground();
+  public final void stop();
+  public static final void access$log(com.gamedistrict.promo.GDPromoCore, java.lang.String);
+  public static final com.gamedistrict.promo.GDPromoListener access$getListener$p(com.gamedistrict.promo.GDPromoCore);
+  public static final com.gamedistrict.promo.GDPromoRenderer access$getRenderer$p(com.gamedistrict.promo.GDPromoCore);
+}
+public final class com.gamedistrict.promo.GDPromoCore$Companion {
+  public com.gamedistrict.promo.GDPromoCore$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+final class com.gamedistrict.promo.GDPromoCore$Output implements com.gamedistrict.promo.EngineOutput {
+  public com.gamedistrict.promo.GDPromoCore$Output(com.gamedistrict.promo.GDPromoCore);
+  public void message(java.lang.String);
+  public boolean showPromo(java.lang.String);
+  public void dismissPromo(java.lang.String);
+}
+final class com.gamedistrict.promo.GDPromoCore$start$1$e$2 extends kotlin.jvm.internal.FunctionReferenceImpl implements kotlin.jvm.functions.Function1<java.lang.String, kotlin.Unit> {
+  public final void invoke(java.lang.String);
+  public java.lang.Object invoke(java.lang.Object);
+}
+public interface com.gamedistrict.promo.GDPromoListener {
+  public abstract void onMessage(java.lang.String);
+}
+public final class com.gamedistrict.promo.GDPromoOptions {
+  public com.gamedistrict.promo.GDPromoOptions();
+  public final java.lang.String getHost();
+  public final void setHost(java.lang.String);
+  public final java.lang.String getPlayerId();
+  public final void setPlayerId(java.lang.String);
+  public final java.lang.String getExperimentId();
+  public final void setExperimentId(java.lang.String);
+  public final java.lang.String getVariant();
+  public final void setVariant(java.lang.String);
+  public final java.lang.String getPromotedGamesJson();
+  public final void setPromotedGamesJson(java.lang.String);
+  public final java.lang.String getLegacyEventsPath();
+  public final void setLegacyEventsPath(java.lang.String);
+}
+public interface com.gamedistrict.promo.GDPromoRenderer {
+  public abstract void showPromo(java.lang.String);
+  public abstract void dismissPromo(java.lang.String);
+}
+public final class com.gamedistrict.promo.UnityBridge {
+  public static final com.gamedistrict.promo.UnityBridge INSTANCE;
+  public static final boolean start(android.app.Activity, java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+  public static final void setLevel(int);
+  public static final void setVerbose(boolean);
+  public static final boolean iconTapped();
+  public static final java.lang.String stateJson();
+  public static final void stop();
+  public static final java.lang.String version();
+}
