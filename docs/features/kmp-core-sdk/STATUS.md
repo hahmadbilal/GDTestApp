@@ -11,7 +11,7 @@
 | Phase | State | Doc | Notes |
 |---|---|---|---|
 | 1 Planning | ✅ Done | [01-plan.md](01-plan.md) | v0.3 approved 2026-12-16 |
-| 2 Requirements & Analysis | 🟡 In progress | 02-srs.md | Next: parity spec, native containers, contract, extension paths |
+| 2 Requirements & Analysis | 🟡 In progress | [02-srs.md](02-srs.md) | v0.1 draft: 11 use cases, FRs in 13 groups, 17 NFRs, impact table, 6 diagrams |
 | 3 Design | ⬜ Not started | 03-design.md | Includes KMP spike + approach ADR |
 | 4 TDD | ⬜ Not started | 04-test-plan.md | |
 | 5 Implementation | ⬜ Not started | | |
@@ -26,7 +26,12 @@
 - ✅ G1.4 Resources and timeline (milestones with sizes and dependencies; calendar dates set at design sign-off). Proof: [plan sign-off](evidence/1-planning/signoff-plan.md)
 - ✅ G1.5 Top risks with mitigations and owners. Proof: [plan sign-off](evidence/1-planning/signoff-plan.md)
 ### G2 Requirements
-- ❌ G2.1–G2.6 Not started
+- ❌ G2.1 Every FR/NFR has an ID and acceptance criteria. Draft done ([02-srs.md](02-srs.md) v0.1). Missing: SRS sign-off; `[proposed]` items to confirm (Q-3)
+- ❌ G2.2 Use cases cover all actors (UC-01–UC-11). Missing: SRS sign-off
+- ✅ G2.3 Impact analysis on existing flows done (02-srs.md §6, 23 rows). Proof: [impact search](evidence/2-requirements/impact-search-20261216-114215.md)
+- ✅ G2.4 Flowchart + sequence diagram(s) present (1 flowchart, 4 sequence, 2 state). Proof: [render check](evidence/2-requirements/diagrams-render.md)
+- ✅ G2.5 Edge-case checklist walked. Proof: [edge-case walk](evidence/2-requirements/edge-cases-walk.md)
+- ❌ G2.6 Open questions = 0 or assigned. Missing: owner for Q-4 (brain contract owner TBD); Q-1–Q-3 due before sign-off
 ### G3 Design
 - ❌ G3.1–G3.12 Not started
 ### G4 TDD
@@ -54,3 +59,4 @@
 - 2026-12-16 Plan v0.2 (owner's change request): Unity renders only buttons (icon) now, in-world placements later; full-screen ads use native containers (moved into scope); all business logic in a modular layered KMP core; size budgets iOS ≤ 1.5 MB, Android ≤ 300 KB, stretch 1.0 MB / 150 KB; thin dependency set proposed in ADR-0001.
 - 2026-12-16 Plan v0.3 after checking the engine and network roadmap: this feature builds the center of the client SDK (shared KMP core + native containers + Unity plug-in) and designs extension paths for the ad SDK in MAX, rewards, GD World, richer creatives, signals, consent and measurement; those are built in later features. The roadmap is a future goal, so this feature is not tied to the Feb 2027 brain launch. Roadmap month 1 = Dec 2026.
 - 2026-12-16 G1 closed: plan v0.3 approved by Ahmad Bilal. Phase 2 started.
+- 2026-12-16 SRS v0.1 drafted. Diagrams checked with Mermaid 11 in the built-in browser (no Node on this Mac).
