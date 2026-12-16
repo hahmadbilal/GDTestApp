@@ -3,6 +3,7 @@ package com.gamedistrict.promo.data
 import com.gamedistrict.promo.domain.Sanitizer
 import com.gamedistrict.promo.model.ConfigDto
 import com.gamedistrict.promo.model.CreativeDto
+import com.gamedistrict.promo.model.DecisionDto
 import com.gamedistrict.promo.model.ExperimentDto
 import com.gamedistrict.promo.model.ItemDto
 import com.gamedistrict.promo.model.PromoResponseDto
@@ -18,6 +19,7 @@ sealed class ParseResult {
 /** Port of ResponseParser.TryParse (C#). SRS FR-15, FR-20, FR-21. */
 object PromoResponseParser {
     const val MAX_BODY_BYTES = 256 * 1024
+    const val SCHEMA_VERSION = 1L
 
     fun parse(body: String?): ParseResult {
         if (body.isNullOrEmpty() || body.trimStart().firstOrNull() != '{') return ParseResult.Rejected("body is not a JSON object")
@@ -27,11 +29,17 @@ object PromoResponseParser {
         } catch (e: JsonException) {
             return ParseResult.Rejected("invalid JSON: ${e.message}")
         }
-        return ParseResult.Ok(Sanitizer.sanitize(toDto(root)))
+        val dto = toDto(root)
+        // SRS FR-81: a higher major schema version is not understood by this client.
+        if (dto.schemaVersion > SCHEMA_VERSION) return ParseResult.Rejected("schema_version ${dto.schemaVersion} is newer than $SCHEMA_VERSION")
+        return ParseResult.Ok(Sanitizer.sanitize(dto))
     }
 
     internal fun toDto(o: JsonValue.Obj) = PromoResponseDto(
+        schemaVersion = o.long("schema_version", 1),
         show = o.bool("show", false),
+        decision = o.obj("decision")?.let { DecisionDto(it.str("variant"), it.bool("holdout", false)) },
+        legacyBackend = o.obj("client")?.bool("legacy_backend", false) ?: false,
         refreshSeconds = o.long("refresh_seconds", -1),
         retrySeconds = o.long("retry_seconds", -1),
         config = o.obj("config")?.let { c ->
@@ -59,6 +67,7 @@ object PromoResponseParser {
                     storeUrl = it.str("store_url"),
                     appStoreId = it.long("app_store_id", 0),
                     iconUrl = it.str("icon_url"),
+                    format = it.str("format"),
                     creatives = it.arr("creatives")?.map { c -> (c as? JsonValue.Obj)?.let { CreativeDto(it.str("url"), it.str("kind")) } },
                 )
             }

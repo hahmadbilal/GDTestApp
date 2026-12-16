@@ -1,6 +1,6 @@
 # ADR-0002: KMP core go/no-go
 
-**Status:** Proposed (2026-12-16). Not decided: 5 of 11 Musts pass (one by rule), 2 wait on the decider, 3 are partial and 1 is not measured (see §3).
+**Status:** Accepted (2026-12-16): **go with B1**, open criteria carried as risks (§8).
 **Decider:** Ahmad Bilal
 **Spike:** [spike report](../../../spikes/2026-12-kmp-core/spike.md) · time box 2026-12-16 to 2026-12-30 · prototype branch `chore/spike-kmp-core`
 **Related:** [ADR-0001 layered KMP core](0001-layered-kmp-core-thin-dependencies.md) · [SRS NFR-01, NFR-02, NFR-07–NFR-10](../02-srs.md)
@@ -79,4 +79,17 @@ Done on 2026-12-16: criterion 2 (agreed method), Unity 2022.3 builds after Roset
 - **Either way:** the Unity bridge protocol (state JSON v1) and the `GDPROMO_KMP` backend switch become inputs to ADR-0005 and ADR-0008.
 
 ## 8. Decision
-Pending: to be filled by the decider with the outcome, date and the evidence it rests on.
+**2026-12-16, Ahmad Bilal: Go with option B1 (thin KMP core), deciding now with the open items stated as risks** (§6, way 2).
+
+- **Rests on:** the evidence in §3 and the [spike report](../../../spikes/2026-12-kmp-core/spike.md): Android size +29–32 KB with the pre-shrunk AAR on Unity 2022.3 and 6000.3; iOS +1.08 MB stripped on Unity 6000.3; builds on all three Unity versions; IL2CPP + R8 clean; 201 KMP tests and 71 C# tests green; native hosts on both platforms; crash frames mapped to Kotlin lines.
+- **Criterion #3:** B1 is confirmed without building B2.
+- **Criterion #9:** the Swift facade (`native/ios/GDPromo/GDPromo.swift`) is reviewed and accepted by the decider.
+- **Criterion #10:** the deviation is accepted. The spike's exception was thrown in the host callback, not inside the core; the core's frames still mapped to Kotlin file and line on both platforms.
+- **Risks carried into Phase 6 (each becomes a test item):**
+  | Criterion | Risk | Closes when |
+  |---|---|---|
+  | #1 | iOS size known only as a stripped-binary delta, not an App Thinning report | Signed build available |
+  | #4 | Loading on iOS 12–26 unproven (only the iOS 27 simulator here) | Older runtime or device available |
+  | #5 | Signed archive, privacy manifest and the Unity 2022.3 iOS run unproven | Signing + older runtime |
+  | #7 | AppLovin MAX dependency conflicts unknown | MAX download allowed |
+- **Consequences applied:** ADR-0001 accepted with the §7 amendments; design 03-design.md v0.2 proceeds on B1.

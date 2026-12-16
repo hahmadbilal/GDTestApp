@@ -1,6 +1,6 @@
 # ADR-0001: Layered KMP core with a thin dependency set
 
-**Status:** Proposed (2026-12-16). Confirmed or changed in Phase 3 after the spike measures size.
+**Status:** Accepted with amendments (2026-12-16), after the spike ([ADR-0002](0002-kmp-core-go-no-go.md)).
 **Decider:** Ahmad Bilal
 
 ## 1. Context
@@ -79,3 +79,11 @@ Each later roadmap stage plugs into a port defined now, so it adds a module inst
 - Whether the measured cost of coroutines/serialization fits the budget.
 - Exact Swift facade shape and callback threading.
 - Minimum targets set on 2026-12-16 (iOS 12.0, Android API 25, Unity 2022.3.62f2 and 6000.3.6f1): the spike must confirm the chosen Kotlin version can target iOS 12.0 and that the AAR builds with Unity 2022.3's older Gradle/AGP and R8.
+
+## 8. Amendments on acceptance (2026-12-16)
+From the spike results ([ADR-0002 §7](0002-kmp-core-go-no-go.md)):
+- The Unity package ships a **pre-shrunk core AAR** (R8 at library build time, stdlib parts renamed in under `com.gamedistrict.promo.z`): no `kotlin-stdlib` Gradle dependency and no EDM4U entry for games. A future native Android SDK ships the plain AAR with a normal `kotlin-stdlib` dependency.
+- JSON is read by a **strict common JSON reader** in `:data`, not by platform parsers; this removes the `org.json` / `NSJSONSerialization` differences (SRS X-6).
+- **Ports live in `:domain`**; `:data` and the shells implement them.
+- Kotlin compiler 2.4 with **language/API level 2.2** and stdlib 2.2.21, so Unity's D8/R8 can read the metadata.
+- Open points of §7 are settled in [03-design.md](../03-design.md): Android container → ADR-0003; coroutines/serialization not used (B1); Swift facade accepted (ADR-0002 #9), Unity iOS shell in ObjC++ → ADR-0009; iOS 12.0 and Unity 2022.3 toolchain confirmed for building, iOS 12 loading carried as risk #4.

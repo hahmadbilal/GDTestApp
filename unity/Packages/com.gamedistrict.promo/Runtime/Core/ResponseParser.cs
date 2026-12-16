@@ -60,7 +60,8 @@ namespace GameDistrict.Promo.Core
                 MaxFullscreenPerSession = config.max_fullscreen_per_session < 0
                     ? DefaultMaxFullscreenPerSession
                     : Mathf.Min(config.max_fullscreen_per_session, 100),
-                Experiment = SanitizeExperiment(config.experiment)
+                Experiment = SanitizeExperiment(config.experiment),
+                LegacyBackend = dto.client != null && dto.client.legacy_backend
             };
 
             if (dto.items == null) return s;

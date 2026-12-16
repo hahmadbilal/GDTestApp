@@ -1,0 +1,15 @@
+{
+  "errors": [
+    { "id": 1001, "name": "INVALID_SERVER_URL", "wire": null, "retryable": false, "description": "start: server URL is not an absolute http(s) URL. SDK stays idle (FR-04). Logged only." },
+    { "id": 1002, "name": "INVALID_APP_KEY", "wire": null, "retryable": false, "description": "start: app key is blank. SDK stays idle. Logged only." },
+    { "id": 2001, "name": "TIMEOUT", "wire": "timeout", "retryable": true, "description": "Promo request did not finish within 5 s (FR-14)." },
+    { "id": 2002, "name": "OFFLINE", "wire": "offline", "retryable": true, "description": "No network or connection failed." },
+    { "id": 2003, "name": "HTTP_ERROR", "wire": "http_<status>", "retryable": true, "description": "Promo endpoint answered with a non-2xx status; wire reason carries the status, e.g. http_503." },
+    { "id": 2004, "name": "BAD_ANSWER", "wire": "bad_answer", "retryable": true, "description": "Body empty, not a JSON object, cut off, over 256 KB, or a higher schema_version major (FR-15, FR-20, FR-81)." },
+    { "id": 2005, "name": "NO_REQUEST", "wire": "no_request", "retryable": true, "description": "The request could not be built or sent." },
+    { "id": 3001, "name": "MISSING_IMAGES", "wire": "missing_images", "retryable": true, "description": "Icon or creative failed to download, decode, or is outside 8-4096 px (FR-63)." },
+    { "id": 3002, "name": "PRESENT_BLOCKED", "wire": null, "retryable": true, "description": "iOS: a view controller was being presented or dismissed; promo not opened, icon stays (FR-39). Logged only." },
+    { "id": 3003, "name": "STORE_FAILED", "wire": null, "retryable": false, "description": "The store could not be opened; the promo closes (FR-53). Logged only." },
+    { "id": 9001, "name": "BRIDGE_VERSION_MISMATCH", "wire": null, "retryable": false, "description": "Unity and native disagree on the bridge protocol major version; C# backend used for the session." }
+  ]
+}

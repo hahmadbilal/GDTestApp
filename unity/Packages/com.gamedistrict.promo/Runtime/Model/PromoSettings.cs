@@ -44,6 +44,7 @@ namespace GameDistrict.Promo.Model
         public float CloseDelaySeconds;
         public int MaxFullscreenPerSession;
         public Experiment Experiment;
+        public bool LegacyBackend;
         public List<PromoItem> Items = new List<PromoItem>();
 
         public bool WantsPromo => Enabled && Show && Items.Count > 0;

@@ -1,0 +1,3 @@
+{ "v": 1, "type": "options", "host": "unity", "verbose": false, "player": "6f1c2b7e-1a2b-4c3d-8e9f-0123456789ab", "experiment_id": "icon_position_test", "variant": "left",
+  "legacy_events_path": "/data/user/0/com.example.game1/files/gdpromo/events.json",
+  "promoted_games": [ { "package": "com.example.game2", "ios_scheme": "gdgame2" } ] }

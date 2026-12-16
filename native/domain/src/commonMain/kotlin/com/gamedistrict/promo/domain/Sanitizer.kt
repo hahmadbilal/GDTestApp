@@ -18,6 +18,8 @@ object Sanitizer {
     const val DEFAULT_CLOSE_DELAY_SECONDS = 3f
     const val DEFAULT_MAX_FULLSCREEN_PER_SESSION = 1
     const val MAX_ITEMS = 20
+    /** The only item format this client renders (SRS FR-84; design §5). */
+    const val FORMAT_ICON_FULLSCREEN = "icon_fullscreen"
     private const val MAX_URL_LENGTH = 2048
     private const val PLAY_WEB_PREFIX = "https://play.google.com/"
 
@@ -41,6 +43,9 @@ object Sanitizer {
                 else minOf(config.maxFullscreenPerSession, 100L).toInt(),
             experiment = sanitizeExperiment(config.experiment),
             items = items,
+            decisionVariant = dto.decision?.variant?.takeIf { it.isNotEmpty() },
+            holdout = dto.decision?.holdout ?: false,
+            legacyBackend = dto.legacyBackend,
         )
     }
 
@@ -59,6 +64,7 @@ object Sanitizer {
 
     private fun sanitizeItem(dto: ItemDto?): PromoItem? {
         if (dto == null || !PackageNames.isValid(dto.storeId) || !isHttpUrl(dto.iconUrl)) return null
+        if (dto.format != null && dto.format != FORMAT_ICON_FULLSCREEN) return null
         val creative = dto.creatives.orEmpty().firstOrNull { it.isUsableStill() } ?: return null
         return PromoItem(
             id = dto.id,

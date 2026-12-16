@@ -5,12 +5,18 @@ package com.gamedistrict.promo.model
  * the default values are the ones the C# field initializers give when a key is missing.
  */
 data class PromoResponseDto(
+    val schemaVersion: Long = 1,
     val show: Boolean = false,
     val refreshSeconds: Long = -1,
     val retrySeconds: Long = -1,
     val config: ConfigDto? = null,
     val items: List<ItemDto?>? = null,
+    val decision: DecisionDto? = null,
+    val legacyBackend: Boolean = false,
 )
+
+/** Server decision for this player (SRS FR-32, FR-82). */
+data class DecisionDto(val variant: String? = null, val holdout: Boolean = false)
 
 data class ConfigDto(
     val enabled: Boolean = true,
@@ -31,6 +37,7 @@ data class ItemDto(
     val storeUrl: String? = null,
     val appStoreId: Long = 0,
     val iconUrl: String? = null,
+    val format: String? = null,
     val creatives: List<CreativeDto?>? = null,
 )
 
