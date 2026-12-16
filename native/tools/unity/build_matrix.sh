@@ -9,7 +9,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; SRC="$HERE/../../../unity"
 UNITY="/Applications/Unity/Hub/Editor/$V/Unity.app/Contents/MacOS/Unity"
 P="$WORK/project-$V"; LOGS="$WORK/logs-$V"; mkdir -p "$LOGS"
 rsync -a --delete --exclude Library --exclude Temp --exclude Logs --exclude UserSettings --exclude Builds --exclude obj "$SRC/" "$P/"
-rm -f "$P/ProjectSettings/ProjectVersion.txt"
+# Unity treats a project without ProjectVersion.txt as new and adds its default packages (e.g. legacy Unity Ads on 2022.3); pin it instead.
+printf "m_EditorVersion: %s\n" "$V" > "$P/ProjectSettings/ProjectVersion.txt"
 # Pin the editor's own bundled versions of the two non-module packages.
 case "$V" in
   2022.3.*) UGUI=1.0.0; UTF=1.1.33 ;;

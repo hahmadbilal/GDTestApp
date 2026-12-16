@@ -11,7 +11,8 @@ UNITY="/Applications/Unity/Hub/Editor/$V/Unity.app/Contents/MacOS/Unity"
 P="$WORK/size-$V"; OUT="$WORK/size-ios-$V"; LOGS="$WORK/size-logs-$V"; mkdir -p "$OUT" "$LOGS"
 CORE="Packages/com.gamedistrict.promo/Plugins/iOS/KmpCore"
 rsync -a --delete --exclude Library --exclude Temp --exclude Logs --exclude UserSettings --exclude Builds --exclude obj "$SRC/" "$P/"
-rm -f "$P/ProjectSettings/ProjectVersion.txt"
+# Unity treats a project without ProjectVersion.txt as new and adds its default packages (e.g. legacy Unity Ads on 2022.3); pin it instead.
+printf "m_EditorVersion: %s\n" "$V" > "$P/ProjectSettings/ProjectVersion.txt"
 case "$V" in 2022.3.*) UGUI=1.0.0; UTF=1.1.33 ;; 6000.3.*) UGUI=2.0.0; UTF=1.6.0 ;; *) UGUI="" ;; esac
 if [ -n "$UGUI" ]; then
   python3 - "$P/Packages/manifest.json" "$UGUI" "$UTF" <<'PY'
