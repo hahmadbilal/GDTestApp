@@ -1,5 +1,5 @@
 # KMP core for the GDPromo SDK — Software Requirements Specification
-**Version:** 0.1 · **Date:** 2026-12-16 · **Author:** Ahmad Bilal · **Status:** Draft · **Traces to:** [01-plan.md](01-plan.md) v0.3
+**Version:** 0.2 · **Date:** 2026-12-16 · **Author:** Ahmad Bilal · **Status:** Draft · **Traces to:** [01-plan.md](01-plan.md) v0.3 · v0.2 applies the owner's answers to Q-1–Q-3 (2026-12-16)
 
 ## 1. Introduction
 **1.1 Purpose.** States what the client SDK must do after its logic moves into a shared KMP core: the behavior it must keep from the current C# plug-in, the new behavior (native full-screen container, disk cache, contract additions), and the extension paths the plan requires. It says *what*, not *how*; class names and module layout belong in `03-design.md`.
@@ -80,7 +80,7 @@
 - Postconditions: no game release needed.
 
 ### UC-07 Server misbehaves
-- Actor: Brain · Flows: slow, down, broken JSON, HTTP 5xx, missing pictures, offline at launch → game keeps running, no promo (or the cached promo per FR-61), one `error` event per reason per session, retry with backoff.
+- Actor: Brain · Flows: slow, down, broken JSON, HTTP 5xx, missing pictures, offline at launch → game keeps running; the cached promo is shown if one is available (FR-61, FR-62), otherwise no promo; one `error` event per reason per session; retry with backoff. When the network is back, the next fetch replaces the cache and a kill switch takes effect at once.
 
 ### UC-08 Events are delivered
 - Main flow: event recorded → persisted → sent → removed only after the server accepts it. Alternate: offline → kept and resent later with the same `event_id`. Exception: permanent 4xx → dropped.
@@ -137,7 +137,7 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 |---|---|---|---|---|
 | FR-30 | The icon shall be eligible only when: enabled, `show` true, the session cap is not reached, level ≥ `icon_after_level`, a valid answer is current, its images are loaded, and at least one item is not installed. | Must | Given each condition false in turn, then no icon. | U-16, U-17 · TC-PM-09 to TC-PM-12, TC-PM-18 |
 | FR-31 | The item shown shall be the first item in answer order that is not installed. | Must | Given items A (installed) and B, then B is shown. | TC-PM-12 |
-| FR-32 | When the server sends a decision for this player (`[proposed]` contract fields, FR-82), the SDK shall follow it instead of its own variant and item choice. | Should | Given an answer with a server-chosen variant, then the server's variant is used and stored. | Plan §1 client vs server |
+| FR-32 | When the server sends a decision for this player (contract fields, FR-82), the SDK shall follow it instead of its own variant and item choice. | Should | Given an answer with a server-chosen variant, then the server's variant is used and stored. | Plan §1 client vs server |
 
 ### 4.5 Icon (Unity button)
 | ID | Requirement | Pri | Acceptance criteria | Traces to |
@@ -154,7 +154,7 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 | FR-42 | The container shall draw only a Close control and one Install button over the creative. | Must | Visual check against the hi-fi layout. | U-20 |
 | FR-43 | Close shall appear after `close_delay_seconds`, with a countdown until then; Close and back are ignored before that. | Must | Given `close_delay_seconds: 2`, then Close does nothing at 1 s and closes at 2 s. | U-21 · TC-PM-15, TC-MAN-05 |
 | FR-44 | The container shall respect safe areas and both orientations, and survive configuration changes (rotation, multi-window, dark mode) without closing or reopening. | Must | Given a rotation while open, then the promo stays open, countdown continues, no second `seen`. | Edge cases (lifecycle) |
-| FR-45 | If the app goes to background while the promo is open, the promo shall stay open on return within the same session. If a new session starts on return, the promo shall be closed (`closed` recorded, `OnPromoClosed` raised). `[proposed]` | Should | Given open promo, background 5 min → still open; background 31 min → closed. | Edge cases (lifecycle) |
+| FR-45 | If the app goes to background (no longer visible) while the full-screen promo is open, the promo shall be closed at once: `closed` recorded, `OnPromoClosed` raised once (delivered when Unity resumes), container dismissed so the player returns to the game, not to the promo. Losing focus without leaving the screen (notification shade, system dialog) does not close it, and neither does backgrounding caused by the SDK's own store launch, which follows FR-50–FR-52. | Must | Given an open promo, when the player presses Home and returns after 5 s, then the game is shown, one `closed` event, one `OnPromoClosed`; given the notification shade is pulled down, then the promo stays open. | Owner decision 2026-12-16 (Q-3) |
 | FR-46 | The SDK shall document, per platform, when `OnPromoOpened` fires relative to the container appearing and whether Unity is paused (decided in Phase 3 with the Activity vs overlay choice). | Must | Integration guide states it; device test confirms it. | Plan risk |
 | FR-47 | At most `max_fullscreen_per_session` full-screen promos shall open per session. | Must | Given cap 1, when one promo has been opened and closed, then the icon is gone for the session. | U-23 · TC-PM-18 |
 
@@ -181,10 +181,10 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 | FR-48 | `enabled: false` shall close an open promo at once, hide the icon, and pause event sending until enabled again. | Must | Promo open, answer with `enabled:false` → container closes, `OnPromoClosed` once; queued events not sent. | U-26 · TC-PM-11, TC-PM-22 |
 | FR-49 | Any other setting change that arrives while the promo is open shall be applied after it closes. | Must | Per TC-PM-23. | U-25 |
 | FR-60 | A failed fetch (timeout, offline, HTTP error, bad answer) shall show no new promo and retry after `retry_seconds × 2^(failures−1)`, capped at 900 s, with ±20 % jitter. | Must | Delays grow and are capped; each within ±20 % of nominal. | U-48 · TC-EM-22, TC-PM-03–08 |
-| FR-61 | The last good answer shall stay usable for `2 × refresh_seconds + 5 s` after it arrived; after that no promo is shown until a new answer arrives. | Must | Good answer, then server down: icon still shown after one refresh, gone after two (virtual time). | U-48 · TC-MAN-04 (now automatable) |
-| FR-62 | The last good answer and its images shall be kept on disk, so a launch without network can show a promo if the cached answer is still within its usable time (FR-61, by wall clock). `[proposed]` | Should | Good answer cached, app killed, relaunched offline within the window → icon shows; outside the window → no icon. | Plan §6.2 cache · NOTE.md known gap |
+| FR-61 | When a fetch fails, the SDK shall keep using the last good answer it has (in memory or on disk) instead of hiding the promo, as long as that answer is younger than the cache maximum age `[proposed: 7 days]`. A newer good answer always replaces it, and an answer with `enabled: false` hides everything at once (FR-48). This replaces v0.1's rule that hid the promo after `2 × refresh_seconds + 5 s` without a new answer. | Must | Good answer, then server down for 3 refreshes → icon still shown; server back with `enabled:false` → icon hidden on that answer; answer older than the maximum age → no promo. | Owner decision 2026-12-16 (Q-3) · changes U-48 / TC-MAN-04 |
+| FR-62 | The last good answer and its images shall be kept on disk. At launch, if a cached answer and all its images are available (and within the maximum age of FR-61), the SDK shall use it straight away, then fetch the latest answer as soon as the network allows and apply it on the next opportunity (at once for the kill switch; after close if a promo is open, per FR-49). | Must | Good answer cached, app killed, relaunched offline → icon shows when eligible; network returns with changed settings → new settings applied after the next fetch; with `enabled:false` → icon hidden, open promo closed. | Owner decision 2026-12-16 (Q-3) · NOTE.md known gap |
 | FR-63 | Image downloads shall time out after 15 s; images ≤ 8 px or > 4096 px in either dimension, or that fail to decode, count as missing; missing images make the item unshowable and record `missing_images`. | Must | Given a 404 icon, then no icon and one `error` event with the item id. | U-46 · TC-PM-07, TC-PM-35 |
-| FR-64 | The image cache shall be capped in size `[proposed: 20 MB]` and evict least recently used files; cached files shall be validated before use. | Should | Given a full cache, when a new image is stored, then the oldest unused file is removed; a corrupt file is re-downloaded. | Edge cases (storage) |
+| FR-64 | The image cache shall be capped at 20 MB and evict least recently used files; cached files shall be validated before use; images of the cached answer are evicted last. | Must | Given a full cache, when a new image is stored, then the oldest unused file is removed; a corrupt file is re-downloaded. | Owner decision 2026-12-16 (Q-3) |
 
 ### 4.10 Events
 | ID | Requirement | Pri | Acceptance criteria | Traces to |
@@ -201,9 +201,9 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 |---|---|---|---|---|
 | FR-70 | On first run, the KMP backend shall import the C# backend's player id (`gdpromo.player_id`) and assignment (`gdpromo.experiment_id`, `gdpromo.variant`). | Must | Given values written by v0.1, when the KMP backend starts, then requests use the same player id and events the same variant. | Impact §10 |
 | FR-71 | On first run, the KMP backend shall import queued events from `<persistentDataPath>/gdpromo/events.json` (and `.tmp`), send them with their original `event_id`, and not import them twice. | Must | Given 3 queued v0.1 events, then 3 events with the same ids reach the server once. | Impact §11 |
-| FR-72 | Switching back from the KMP backend to the C# backend shall not lose the player id or assignment. `[proposed]` | Should | Given KMP backend used, then C# backend selected, then the same player id is sent. | Plan: shippable at every step |
+| FR-72 | Switching between the C# and KMP backends, in either direction and any number of times, shall never lose or change the player id; the A/B assignment is kept as well. | Must | KMP backend used, then C# selected, then KMP again → the same `player` in every request and the same variant in every event. | Owner decision 2026-12-16 (Q-3) |
 | FR-73 | The game or the build shall be able to select the C# or KMP backend; the default is C# until the switch-over milestone. | Must | Given the setting, then the selected backend runs; only one runs at a time. | Plan §4 |
-| FR-74 | A remote rollback shall be possible: a server flag `[proposed]` makes the next launch use the C# backend. | Should | Given the flag, then the next launch uses the C# backend. | Release kill switch (G7) |
+| FR-74 | A remote rollback shall be possible: a server flag in the answer makes the next launch use the C# backend; removing it returns to the KMP backend on the following launch. The player id is kept (FR-72). | Must | Given the flag, then the next launch uses the C# backend with the same player id; flag removed → KMP backend on the launch after. | Owner decision 2026-12-16 (Q-3) · G7 kill switch |
 | FR-75 | In the Unity Editor (no native layer) the SDK shall run against a stub that replays recorded core messages or a live desktop core (decided in Phase 3), show the icon with uGUI and a placeholder full-screen, and never throw. | Must | Play mode with no device: icon appears for the sample server, tap shows the placeholder, callbacks fire. | Assessment §6.1, UC-10 |
 | FR-76 | The SDK shall log through one switch (`VerboseLogging`): errors always, details only when verbose. | Should | Given verbose off, then only errors are logged. | U-7 |
 
@@ -212,8 +212,8 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 |---|---|---|---|---|
 | FR-80 | Requests shall add `sdk_version`, `platform` (`android`/`ios`), `host` (`unity`, later `max`, `native`), and `capabilities` (formats and creative types the client can render). | Must | Request body contains the four fields; server ignoring them changes nothing. | Plan §6.2 · ANSWERS.md §2 |
 | FR-81 | Answers may carry a `schema_version`; the client shall accept versions it knows and treat a higher major version as no promo, without errors beyond one `bad_answer` event. | Must | Given `schema_version: 2` on a v1 client → no promo, one `bad_answer`. | Edge: old schema |
-| FR-82 | Answers may carry a server decision (`variant`, `holdout`) per player; `holdout: true` shall mean no promo is shown and a `holdout` event `[proposed]` is recorded once per session. | Should | Given `holdout: true`, then no icon, one `holdout` event per session. | Roadmap: 10 % hold-out |
-| FR-83 | Items may carry tracking URLs `[proposed]` (impression, click); the client shall call them once per matching event, best effort, without blocking. | Could | Given an impression URL, then it is requested once on `seen`. | Roadmap: DSP stages |
+| FR-82 | Answers may carry a server decision (`variant`, `holdout`) per player; `holdout: true` shall mean no promo is shown and a `holdout` event is recorded once per session. | Must | Given `holdout: true`, then no icon, one `holdout` event per session. | Owner decision 2026-12-16 (Q-3) · roadmap 10 % hold-out |
+| FR-83 | No separate tracking-URL fields are added: the SDK shall use the URLs the answer already provides for each item as given (icon, creative, store), and click-outs go through the item's store URL. `[to confirm: reading of 'URL is already provided']` | Must | Given an item, then only its provided URLs are requested; Install opens its store URL per FR-51/FR-52. | Owner answer 2026-12-16 (Q-3) |
 | FR-84 | Unknown formats or creative types in an answer shall be skipped, and the rest used. | Must | Given an item with only a `video` creative and one with `still`, then the `still` item is shown. | Plan §6.2 |
 
 ### 4.13 Extension paths (interfaces now, built later)
@@ -237,11 +237,11 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 | NFR-05 | Memory | Peak SDK memory with a full-screen promo open ≤ 2 × decoded creative size + 5 MB `[proposed]` | Android Studio / Instruments memory capture |
 | NFR-06 | Network | One promo request per refresh; request ≤ 2 KB; answer cap 256 KB; one image download per URL per cache lifetime | Proxy capture over 30 min |
 | NFR-07 | Dependencies | Only `kotlin-stdlib` at runtime on Android; one static Kotlin framework on iOS; no AndroidX | Gradle dependency report; `otool -L` / link map |
-| NFR-08 | Compatibility, Unity | Supported Unity versions: 6000.6 tested; oldest TBD (open question); IL2CPP with Medium and High stripping works | Build matrix + device smoke test |
-| NFR-09 | Compatibility, Android | minSdk 22 kept unless raised by decision (open question); compileSdk latest; Java 11 bytecode; works with R8 full mode | Build + device runs on oldest and newest API |
-| NFR-10 | Compatibility, iOS | Min iOS TBD (open question); arm64 device + arm64/x86_64 simulator | Simulator + device runs |
+| NFR-08 | Compatibility, Unity | Supported Unity versions: **2022.3.62f2** (oldest) and **6000.3.6f1**; the sample project's 6000.6.11f1 stays in the build matrix as the development version. IL2CPP with Medium and High stripping works on each | Build matrix (Android + iOS per version) + device smoke test |
+| NFR-09 | Compatibility, Android | **minSdk 25 (Android 7.1)**; compileSdk latest; Java 11 bytecode; the AAR builds and runs in each Unity version's Gradle/AGP (Unity 2022.3's older toolchain included); works with R8 full mode | Build + device runs on API 25 and the newest API |
+| NFR-10 | Compatibility, iOS | Min iOS **12.0** for Unity 2022.3.62f2 games and **15.0** for Unity 6000.3.6f1 games, so the iOS framework and Swift facade must run on **iOS 12.0**; arm64 device + arm64/x86_64 simulator | Simulator + device runs on the oldest available iOS and the newest |
 | NFR-11 | Stability | Zero SDK crashes and ANRs in the device test pass; crash/ANR rate no higher than C# backend in pilot | Test report; pilot dashboards |
-| NFR-12 | Offline | Every failure mode in UC-07 ends with no promo (or cached promo per FR-62) and no frame drops > NFR-03 | TC-PM-02–08 equivalents + profiler |
+| NFR-12 | Offline | Every failure mode in UC-07 ends with the cached promo (FR-61, FR-62) or no promo, and no frame drops > NFR-03 | TC-PM-02–08 equivalents + profiler |
 | NFR-13 | Privacy | No device or advertising id collected; privacy manifest lists every API with a required reason; Play Data safety entries unchanged except as documented | Manifest review, code search |
 | NFR-14 | Backward compatibility | v0.1 game code compiles unchanged; events from v0.1 accepted by the same server | Sample compiled against old API; server test |
 | NFR-15 | Parity | 100 % of the conformance fixtures and scenarios derived from the 138 current tests pass on common, Android and iOS | Conformance runs (`run_proof.py`) |
@@ -260,7 +260,9 @@ Backed by [impact search proof](evidence/2-requirements/) (24 searches over the 
 | `EventQueue` (non-atomic replace, main-thread rewrite) | Rewritten: atomic, off main thread, batched writes; v0.1 file imported | H | TC-EM-23–26 + crash-during-write test + FR-71 import |
 | `EventSender` (one request per event, 5–600 s backoff) | Ported; batching is a later option, same server contract | M | TC-PM-24–27 |
 | `PromoHttp` (UnityWebRequest, 256 KB cap) | Replaced by platform HTTP in the core; total timeout enforced in common code | M | FR-14, FR-15 tests on both platforms |
-| `ImageCache` (in-memory textures) | Disk cache in the core; native decode; Unity loads icon from file | M | TC-PM-07, TC-PM-35; FR-63, FR-64 tests |
+| `ImageCache` (in-memory textures) | Disk cache in the core (20 MB, LRU); native decode; Unity loads icon from file | M | TC-PM-07, TC-PM-35; FR-63, FR-64 tests |
+| Last-good-answer expiry (`GDPromoRunner.cs:321`, 2 × refresh + timeout; TC-MAN-04) | **Behavior change:** the cached answer keeps showing through failures until replaced or older than the maximum age (FR-61, FR-62) | M | New scenarios: failures keep cached promo; kill switch after recovery; max age reached |
+| Promo open when the app goes to background (today it stays open) | **Behavior change:** closes at once (FR-45) | M | Device test: Home with promo open → game on return, one `closed` |
 | `PromoView` full-screen (uGUI, sort order 30000, safe area, EventSystem creation) | Replaced by native container on device; kept as Editor placeholder | H | FR-40–FR-46 device tests; TC-MAN-05 |
 | `PromoView` icon | Stays uGUI; driven by core state | L | TC-PM-09, TC-PM-13, TC-PM-20/21 |
 | `NativeBridge` (2 `AndroidJavaClass` calls, 2 `DllImport`, hard-coded 4 games) | Replaced by the KMP bridge; game list moves to build-time config | H | FR-13, FR-54 tests; TC-MAN-01, TC-MAN-07 |
@@ -271,9 +273,9 @@ Backed by [impact search proof](evidence/2-requirements/) (24 searches over the 
 | PlayerPrefs keys `gdpromo.player_id`, `gdpromo.experiment_id`, `gdpromo.variant` | Imported once into core storage | H | FR-70, FR-72 |
 | `<persistentDataPath>/gdpromo/events.json(.tmp)` | Imported once | H | FR-71 |
 | Endpoints `/v1/promo`, `/v1/events` | Unchanged; request gains FR-80 fields | L | `server/test_fake_server.py` + new field test |
-| `android-plugin/` (Java 11, minSdk 22, no deps, no AndroidX) | Replaced by the KMP Gradle build; kept until switch-over | M | AAR content check; dependency report |
+| `android-plugin/` (Java 11, minSdk 22 → 25, no deps, no AndroidX) | Replaced by the KMP Gradle build; kept until switch-over | M | AAR content check; dependency report |
 | `INTEGRATION.md` ("no Kotlin runtime" promise, setup steps) | Updated: Kotlin stdlib, backend switch, pause semantics | L | Doc review |
-| `package.json` (`"unity": "2020.3"`, v0.1.0) | Minimum Unity set by decision; version bump per semver | M | Build matrix |
+| `package.json` (`"unity": "2020.3"`, v0.1.0) | Minimum becomes 2022.3; version bump per semver | M | Build matrix 2022.3.62f2, 6000.3.6f1, 6000.6.11f1 |
 | Test suites (106 Unity results, 5 JUnit, 27 Python) | Logic tests move to commonTest; C# keeps bridge/presenter/stub tests | M | Conformance suite count ≥ current coverage |
 
 ## 7. Diagrams
@@ -291,20 +293,22 @@ The full checklist walk, item by item, is in [edge-cases-walk.md](evidence/2-req
 | X-1 | Upgrade from v0.1 with queued events and a stored player id | Imported once, same ids | FR-70, FR-71 |
 | X-2 | Crash between temp write and replace of the event file | Recover from temp on load | FR-68 |
 | X-3 | Both backends initialized in the same process | Only the selected one runs | FR-73 |
-| X-4 | Rollback from KMP to C# backend | Player id and assignment kept | FR-72, FR-74 |
+| X-4 | Rollback from KMP to C# backend and back | Player id never lost; assignment kept | FR-72, FR-74 |
 | X-5 | Kotlin variant hash differs from C# for non-ASCII player or experiment ids | Golden vectors include non-ASCII; UTF-8 bytes on both sides | FR-56 |
 | X-6 | `org.json` / `NSJSONSerialization` read numbers or booleans differently (e.g. `1` vs `true`, `3.0` vs `3`) | Shared fixtures run on both platforms | FR-21–FR-24, NFR-15 |
 | X-7 | Native container open while Unity loads a new scene or destroys the SDK object | Container belongs to the native shell, not to a Unity object; close still reported | FR-44, FR-07 |
 | X-8 | Answer with a higher `schema_version` | No promo, one `bad_answer` | FR-81 |
 | X-9 | Unknown creative type or format | Skipped | FR-84 |
 | X-10 | Hold-out player taps nothing but data is still needed | `holdout` event once per session | FR-82 |
+| X-11 | Kotlin/Native and the Swift facade must run on iOS 12.0, and the Kotlin AAR must build with Unity 2022.3's older Gradle/AGP and R8 | Checked in the spike on both Unity versions; if a Kotlin version can't target iOS 12.0, pin an older one or treat it as a no-go input | NFR-09, NFR-10 |
+| X-12 | Cached promo shown offline after the campaign ended on the server | Accepted until the next successful fetch; bounded by the maximum age | FR-61, FR-62 |
 
 ## 9. Open questions
 | # | Question | Owner | Due |
 |---|---|---|---|
-| Q-1 | Oldest Unity version and min iOS to support (affects NFR-08, NFR-10) | Ahmad Bilal | Before SRS sign-off |
-| Q-2 | Keep minSdk 22 or raise to 26 (Unity 6.6 minimum) | Ahmad Bilal | Before SRS sign-off |
-| Q-3 | Confirm the `[proposed]` items: FR-45, FR-62, FR-64 (20 MB), FR-72, FR-74, FR-82 `holdout` event, FR-83, NFR-03 frame budget, NFR-05; and the edge-case additions from the walk: RTL mirroring of Close/Install, installed re-check before showing, skipping self-promotion, presenting from the top-most view controller | Ahmad Bilal | Before SRS sign-off |
+| Q-1 | ~~Oldest Unity version and min iOS~~ **Resolved 2026-12-16:** Unity 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0) | Ahmad Bilal | Done |
+| Q-2 | ~~minSdk~~ **Resolved 2026-12-16:** Android 7.1 (API 25) | Ahmad Bilal | Done |
+| Q-3 | Partly resolved 2026-12-16 (FR-45, FR-62, FR-64, FR-72, FR-74, FR-82). Still to confirm: the cache maximum age (FR-61, proposed 7 days); my reading of FR-83; NFR-03 frame budget; NFR-05 memory budget; the edge-case additions: RTL mirroring of Close/Install, installed re-check before showing, skipping self-promotion, presenting from the top-most view controller | Ahmad Bilal | Before SRS sign-off |
 | Q-4 | Contract additions FR-80–FR-84 accepted by the brain owner | Brain owner (TBD) | Phase 3 |
 | Q-5 | Editor behavior: replay recorded messages vs a desktop build of the core (FR-75) | Ahmad Bilal | Phase 3 |
 | Q-6 | Android container: Activity vs overlay View (FR-46) | Ahmad Bilal | Phase 3 (spike) |

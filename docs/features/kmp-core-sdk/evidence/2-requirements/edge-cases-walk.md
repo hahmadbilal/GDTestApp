@@ -1,5 +1,5 @@
 Proof for: G2.5 edge-case checklist walked (02-srs.md §8)
-Date: 2026-12-16   Commit/build: branch feature/kmp-core-sdk, 02-srs.md v0.1   Produced by: Ahmad Bilal, analysis written in the working session
+Date: 2026-12-16   Commit/build: branch feature/kmp-core-sdk, 02-srs.md v0.2 (updated with the owner's answers of 2026-12-16)   Produced by: Ahmad Bilal, analysis written in the working session
 How to reproduce: walk `.claude/skills/requirements-srs/references/edge-cases.md` item by item against 02-srs.md v0.1
 
 # Edge-case walk: KMP core for the GDPromo SDK
@@ -13,7 +13,7 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | Init called twice | Same values no-op; new URL switches server, late answer ignored | FR-05 |
 | Init on background thread | Facade marshals to the core thread; returns at once | FR-02, FR-07 |
 | Activity destroyed/recreated (rotation, dark mode, multi-window) while loading or showing | Container survives configuration changes; no reopen, no second `seen` | FR-44 |
-| App backgrounded mid-show | Stays open in the same session; closed if a new session starts | FR-45 `[proposed]` |
+| App backgrounded mid-show | Closed at once; `closed` and `OnPromoClosed` once; focus loss without leaving the screen does not close it (owner decision) | FR-45 |
 | Process death and restore | Promo not restored after process death; queued events and player state persisted | FR-68, FR-12 |
 | Callback delivered after host released listener | Callbacks go through the facade's event list; removed handlers are not called; no native reference to game objects | FR-03, FR-07 |
 | Calls from Unity thread vs Android main thread | Core runs on its own serial thread; Unity callbacks dispatched to Unity main thread; native UI on the platform main thread | FR-07, NFR-03 |
@@ -22,13 +22,14 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | Item | Handling | Req |
 |---|---|---|
 | Offline at first launch (no cached config) | No promo, `error offline` once, retry with backoff | FR-60, FR-67 |
+| Offline launch with a cached answer | Cached promo shown; latest answer fetched when the network returns and applied on the next opportunity (owner decision) | FR-62 |
 | Slow/flaky network; timeouts | 5 s total promo timeout, 15 s images, 10 s events; backoff | FR-14, FR-63, FR-69 |
-| Config fetch fails | No new promo; last good answer within its window | FR-60, FR-61 |
+| Config fetch fails | Keep the last good answer (memory or disk) until replaced or older than the maximum age | FR-60, FR-61 |
 | Malformed JSON | Rejected as `bad_answer` | FR-20 |
 | Unknown fields | Ignored | FR-21 |
 | Missing fields | Defaults | FR-22 |
 | Old schema version | Higher major `schema_version` → no promo, one `bad_answer` | FR-81 |
-| Remote kill switch on/off mid-session | Off closes promo at once and pauses events; on resumes at next answer | FR-48 |
+| Remote kill switch on/off mid-session | Off closes promo at once and pauses events, also when it arrives after an offline period with a cached promo; on resumes at next answer | FR-48, FR-62 |
 | Clock skew (campaign dates, daily caps) | No campaign dates or daily caps in scope; clock going backwards never starts a session; cache window uses wall clock with skew tolerated by refetch | FR-55, FR-62 |
 
 ## Storage & resources
@@ -36,14 +37,14 @@ Every item of the team checklist, in order, with the requirement that covers it 
 |---|---|---|
 | Low disk (creative cache can't write) | Write failure = image missing → no promo, `missing_images`; events kept in memory until a write succeeds | FR-63, FR-68 |
 | Cache corrupted | Validated before use; corrupt file re-downloaded; corrupt queue file starts clean (parity TC-EM-26) | FR-64, FR-68 |
-| Cache eviction | LRU with size cap | FR-64 `[proposed]` |
+| Cache eviction | LRU with a 20 MB cap; current answer's images evicted last | FR-64 |
 | Low memory / large images; OOM on decode | Images > 4096 px rejected; native decode sampled to screen size | FR-63, NFR-05 |
 | App update with old cache/schema on disk | Cache entries versioned; unknown version discarded; v0.1 state imported once | FR-70, FR-71, FR-81 |
 
 ## Device & OS
 | Item | Handling | Req |
 |---|---|---|
-| minSdk to latest Android | minSdk 22 kept pending Q-2; tested on oldest and newest | NFR-09 |
+| minSdk to latest Android | minSdk 25 (Android 7.1); tested on API 25 and the newest | NFR-09 |
 | Android 11+ package visibility | Only build-time list queried; `<queries>` generated | FR-13, FR-54 |
 | No Play Store (Huawei, Amazon, China, emulators); Play disabled | Web fallback to Play page | FR-51 |
 | Screen sizes, notches, foldables | Safe areas, fit-without-stretch, configuration changes | FR-33, FR-41, FR-44 |
@@ -77,7 +78,7 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | Store link broken / app unpublished | Launcher reports failure; promo closes | FR-53 |
 | Referrer missing or stripped | Later (attribution) | FR-95 |
 | Same user sees same campaign repeatedly | Session cap; server decides repeats | FR-47 |
-| Campaign expires while creative is cached | Cached answer usable only within its window | FR-61, FR-62 |
+| Campaign expires while creative is cached | Cached answer used until the next successful fetch, bounded by the maximum age | FR-61, FR-62, X-12 |
 | Attribution conflicts with the MMP or paid UA install | Later (attribution); measurement hook defined | FR-95 |
 
 ## Integration & compatibility
@@ -98,7 +99,7 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | IL2CPP High stripping removes bridge code | Bridge preserved (`link.xml`/`[Preserve]`); tested with High stripping | NFR-08 |
 | Conflicting Android deps / CocoaPods (EDM4U) | stdlib only; EDM4U decision Q-8 | NFR-07 |
 | Custom Gradle templates / main manifest override | Manifest entries merged from the AAR, not from the game's template; checked on a project with custom templates | NFR-17 |
-| Oldest vs newest Unity; Activity vs GameActivity | Build matrix; container works with both activity types | NFR-08, FR-40 |
+| Oldest vs newest Unity; Activity vs GameActivity | Build matrix 2022.3.62f2, 6000.3.6f1, 6000.6.11f1; container works with both activity types | NFR-08, FR-40 |
 | Unity-rendered vs native view: z-order, touch blocking, safe areas, orientation | Icon in Unity above game UI; full-screen native over Unity, blocks touches | FR-33, FR-40, FR-44 |
 
 ## iOS
@@ -108,8 +109,8 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | `SKStoreProductViewController` fails to load | Fallback to App Store URL | FR-52 |
 | ATT not determined / denied; IDFA zeros; IDFV changes | N/A — SDK reads neither IDFA nor IDFV now; later through consent/signals ports | NFR-13, FR-93 |
 | Privacy manifest missing or wrong | Shipped and reviewed | NFR-13 |
-| Background during presentation; another VC already presented | Same-session rule; present from the top-most VC, skip if one is being dismissed `[specify in design]` | FR-45, FR-40 |
-| Low Power Mode, memory warnings, older devices | Memory budget; release cached images on warning | NFR-05 |
+| Background during presentation; another VC already presented | Closed on background; present from the top-most VC, skip if one is being dismissed `[specify in design]` | FR-45, FR-40 |
+| Low Power Mode, memory warnings, older devices | Memory budget; release cached images on warning; framework runs on iOS 12.0 | NFR-05, NFR-10 |
 | Rotation, iPad split view, notch/Dynamic Island | Safe areas, configuration changes | FR-44 |
 
 ## Standalone SDK (future)

@@ -78,3 +78,4 @@ Each later roadmap stage plugs into a port defined now, so it adds a module inst
 - Android container: separate Activity (pauses Unity) vs overlay View in Unity's Activity.
 - Whether the measured cost of coroutines/serialization fits the budget.
 - Exact Swift facade shape and callback threading.
+- Minimum targets set on 2026-12-16 (iOS 12.0, Android API 25, Unity 2022.3.62f2 and 6000.3.6f1): the spike must confirm the chosen Kotlin version can target iOS 12.0 and that the AAR builds with Unity 2022.3's older Gradle/AGP and R8.
