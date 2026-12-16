@@ -39,7 +39,8 @@ import java.util.concurrent.Executors
  */
 internal object ActivityTracker : Application.ActivityLifecycleCallbacks {
     private var registered = false
-    private var started = 0
+    // A set, not a counter: the Activity that created the core is seeded, then may also report onStart.
+    private val started = HashSet<Int>()
     private var current: WeakReference<Activity>? = null
     private val cores = ArrayList<WeakReference<GDPromoCore>>()
     private val destroyListeners = ArrayList<(Activity) -> Unit>()
@@ -51,7 +52,7 @@ internal object ActivityTracker : Application.ActivityLifecycleCallbacks {
         if (!registered) {
             (context.applicationContext as? Application)?.registerActivityLifecycleCallbacks(this)
             registered = true
-            if (seed != null) { current = WeakReference(seed); started = 1 }
+            if (seed != null) { current = WeakReference(seed); started += System.identityHashCode(seed) }
         } else if (seed != null && current?.get() == null) {
             current = WeakReference(seed)
         }
@@ -63,18 +64,21 @@ internal object ActivityTracker : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityStarted(activity: Activity) {
         current = WeakReference(activity)
-        if (started++ == 0) each { it.onForeground() }
+        val wasEmpty = started.isEmpty()
+        started += System.identityHashCode(activity)
+        if (wasEmpty) each { it.onForeground() }
     }
 
     override fun onActivityResumed(activity: Activity) { current = WeakReference(activity) }
 
     override fun onActivityStopped(activity: Activity) {
-        if (started > 0) started--
-        if (started == 0 && !activity.isChangingConfigurations) each { it.onBackground() }
+        if (!started.remove(System.identityHashCode(activity))) return
+        if (started.isEmpty() && !activity.isChangingConfigurations) each { it.onBackground() }
     }
 
     override fun onActivityDestroyed(activity: Activity) {
         destroyListeners.toList().forEach { it(activity) }
+        started -= System.identityHashCode(activity)
         if (current?.get() === activity) current = null
     }
 
@@ -214,6 +218,12 @@ internal class PromoContainer(private val core: GDPromoCore) : GDPromoRenderer {
         d.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) core.closeRequested("back")
             keyCode == KeyEvent.KEYCODE_BACK // consumed: back never reaches the game (FR-43)
+        }
+        // Apps targeting API 33+ with predictive back get back here, not as a key event.
+        if (Build.VERSION.SDK_INT >= 33) {
+            d.onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+                core.closeRequested("back")
+            }
         }
         d.window?.let { w ->
             w.setLayout(-1, -1)
