@@ -1,0 +1,62 @@
+# Spike: KMP shared core for the GDPromo client SDK
+**Question:** Can the client SDK's shared core be built once with Kotlin Multiplatform and shipped inside the Unity package on Android and iOS within the agreed budgets and platform targets?
+**Time box:** 10 working days, starting when the criteria are confirmed and the toolchain is ready (dates set then) · **Owner:** Ahmad Bilal · **Status:** Framing
+**Feature:** [kmp-core-sdk](../../features/kmp-core-sdk/STATUS.md) · Traces to [plan §3](../../features/kmp-core-sdk/01-plan.md), [SRS NFR-01, NFR-02, NFR-07–NFR-10](../../features/kmp-core-sdk/02-srs.md), [ADR-0001](../../features/kmp-core-sdk/adr/0001-layered-kmp-core-thin-dependencies.md)
+
+## Options
+| Option | Summary |
+|---|---|
+| A. Do nothing | Keep the C# core (Unity-only). Baseline for size and init time. |
+| B1. KMP, thin profile | `kotlin-stdlib` only: platform HTTP and JSON parsers, own scheduler (ADR-0001 §3) |
+| B2. KMP, library profile | B1 + `kotlinx-coroutines-core` + `kotlinx-serialization-json` |
+| C. Write it twice (no-go default) | Kotlin core (Android) + Swift core (iOS), kept in step by the shared conformance fixtures |
+
+## Pass/fail criteria (fixed before building; confirmed by ______ on ______)
+"Unity matrix" means **2022.3.62f2** and **6000.3.6f1** (the supported versions); 6000.6.11f1 is also built but is not a pass/fail input.
+
+| # | Criterion | Must/Should | Threshold | How measured |
+|---|---|---|---|---|
+| 1 | iOS size delta | Must | ≤ 1.5 MB thinned install size, arm64, vs option A (stretch ≤ 1.0 MB reported, not pass/fail) | Unity 6000.3.6f1 iOS sample, Release, App Thinning Size Report with and without the framework; size does not vary, 1 run |
+| 2 | Android size delta | Must | ≤ 300 KB release APK after R8, vs option A (stretch ≤ 150 KB reported) | Unity 6000.3.6f1 sample, IL2CPP ARM64, minify on; `apkanalyzer` diff |
+| 3 | Profile choice | Must | B2 is kept only if it also meets #1 and #2; otherwise B1 | Same as #1, #2 for both profiles |
+| 4 | iOS deployment target | Must | Framework and Swift facade build with minimum iOS 12.0 and load on the oldest iOS runtime available | `vtool -show` / `otool -l` (`minos`), run on the oldest simulator runtime Xcode 27 offers; note the gap to 12.0 if none |
+| 5 | Unity iOS build | Must | Unity matrix: Simulator build and device archive succeed with no manual Xcode edits (framework embedded, signed, privacy manifest included) | Build logs per Unity version |
+| 6 | Unity Android build | Must | Unity matrix: IL2CPP + R8 release build succeeds; no duplicate-class or Kotlin metadata errors with Unity 2022.3's Gradle/AGP | Build logs per Unity version |
+| 7 | Dependency conflicts | Must | Build #6 with AppLovin MAX SDK added: no duplicate classes, no forced downgrades | Gradle dependency report + build log |
+| 8 | Conformance | Must | Parser, sanitizer and variant-assigner fixtures (incl. FNV-1a golden vectors from the C# code, non-ASCII ids) pass on JVM, Android and iOS simulator | Test output via `run_proof.py` |
+| 9 | Swift API quality | Must | Swift facade exposes no `Kotlin*` types, `__` names or coroutine types; reviewer approves | Facade source review (Ahmad Bilal; an iOS reviewer if named) |
+| 10 | Crash readability | Must | A forced Kotlin exception is shown with Kotlin file:line: iOS crash log symbolicated with the framework's dSYM; Android stack trace retraced with the R8 mapping | Crash log + retrace output |
+| 11 | Non-Unity host | Must | A minimal native test app (no Unity) on Android and iOS calls load → show → close through the `:sdk` API | Test app run log + screenshot |
+| 12 | Android container | Should (decides ADR-0003) | Measure for Activity and overlay View on the Unity matrix: Unity paused or not, delay from tap to `OnPromoOpened`, back key, rotation | Device run, 3 runs each, median and range |
+| 13 | Init time | Should | KMP `Init` → first request sent ≤ option A + 10 % (NFR-04) | 10 cold starts each on one Android device and one iPhone, median and range |
+| 14 | Main-thread time | Should | ≤ 1 ms average, ≤ 4 ms worst frame (NFR-03) over a 5 min session | Unity Profiler capture |
+| 15 | Clean build time | Should | XCFramework + AAR clean build ≤ 5 min on this Mac | `run_proof.py` duration, 3 runs, median |
+
+**Go** if every Must passes. **No-go** → option C, keeping the module boundaries, bridge and fixtures (plan risk table). A Should that fails is recorded as a risk with follow-up work.
+
+## Out of scope
+Production-quality code, the event pipeline, disk cache, A/B persistence migration, full native container UI (a stub with Close and Install is enough), publishing, Unity Editor stub, MAX adapter itself (only #7's dependency check and #11's non-Unity host).
+
+## Prototype (planned)
+Branch: `chore/spike-kmp-core` from `feature/kmp-core-sdk`, not merged. (The skill suggests `spike/<slug>`, but the repo's push hook only allows `feature|bugfix|release|hotfix|support|chore|docs/…`.)
+- `native/` Gradle build: `:model`, `:domain` (parser, sanitizer, variant assigner), `:data` (HTTP + JSON + key-value actuals), `:sdk` (facade); `commonTest` with fixtures.
+- Android: `gdpromo-android` (store launcher, installed check, container stub as Activity and as overlay View), `gdpromo-unity-android` (bridge).
+- iOS: static XCFramework of `:sdk`, Swift package with facade and container stub, `.mm` Unity bridge.
+- Unity: sample project switched to the KMP backend behind the `GDPROMO_KMP` scripting define; fetches from the fake server and shows the icon.
+- Native test apps (Android, iOS) for #11.
+
+## Preconditions (need the owner)
+- A JDK Gradle can run on. Android Studio's bundled JDK 25 is present but the current wrapper (Gradle 8.14.3) refuses it; either install JDK 17/21 or use a newer Gradle that supports JDK 25.
+- Network downloads: the Gradle distribution, Kotlin/AGP plugins and `kotlin-stdlib` (plus coroutines/serialization for B2) from Maven Central/Google, and the AppLovin MAX SDK for #7.
+- Devices: an Android phone (owner has a Galaxy A57) and an iPhone with a signing team for #5 device archive, #10, #13.
+
+## Results
+| # | Criterion | Result (median, range) | Pass/Fail | Evidence |
+|---|---|---|---|---|
+| — | Not started | | | |
+
+## Decision
+Pending · Decision record: [ADR-0002 KMP core go/no-go](../../features/kmp-core-sdk/adr/0002-kmp-core-go-no-go.md) (to be written with the results)
+
+## Remaining risks and follow-up work
+To be filled after the spike.

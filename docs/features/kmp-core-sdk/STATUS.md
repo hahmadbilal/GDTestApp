@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 1 Planning | ✅ Done | [01-plan.md](01-plan.md) | v0.3 approved 2026-12-16 |
 | 2 Requirements & Analysis | ✅ Done | [02-srs.md](02-srs.md) | v1.0 approved 2026-12-16 |
-| 3 Design | 🟡 In progress | 03-design.md | Next: KMP spike (go/no-go), ADRs, API contract, layouts |
+| 3 Design | 🟡 In progress | [03-design.md](03-design.md) | v0.1 skeleton: layer placement, architecture diagram, ADR backlog. [KMP spike](../../spikes/2026-12-kmp-core/spike.md) framed; criteria await confirmation |
 | 4 TDD | ⬜ Not started | 04-test-plan.md | |
 | 5 Implementation | ⬜ Not started | | |
 | 6 Testing | ⬜ Not started | 06-test-report.md | |
@@ -33,7 +33,18 @@
 - ✅ G2.5 Edge-case checklist walked. Proof: [edge-case walk](evidence/2-requirements/edge-cases-walk.md)
 - ✅ G2.6 Open questions = 0 or assigned (Q-1–Q-4 resolved; Q-5–Q-8 assigned to Ahmad Bilal). Proof: [SRS sign-off](evidence/2-requirements/signoff-srs.md)
 ### G3 Design
-- ❌ G3.1–G3.12 Not started
+- ❌ G3.1 Architecture approach decided (decision record). Missing: spike results and ADR-0002
+- ❌ G3.2 Layer-placement table filled. Draft in [03-design.md](03-design.md) §2. Missing: design sign-off
+- ❌ G3.3 Public API contract in C#, Kotlin and Swift. Not started
+- ❌ G3.4 Architecture diagram. Draft in 03-design.md §2b. Missing: render check, sign-off
+- ❌ G3.5 Public API signatures. Not started
+- ❌ G3.6 Data/config schema. Not started
+- ❌ G3.7 Threading & lifecycle model. Not started
+- ❌ G3.8 Security/privacy review. Not started
+- ❌ G3.9 Lo-fi layouts (native container). Not started
+- ❌ G3.10 ADR for each major decision. ADR-0001 proposed; 0002–0008 listed
+- ❌ G3.11 Every FR maps to a design element. Not started
+- ❌ G3.12 Contracts check output. Not started
 ### G4 TDD
 - ❌ G4.1–G4.3 Not started
 ### G5 Implementation
@@ -53,7 +64,9 @@
 - [x] Who owns the brain/server request-response contract? — resolved 2026-12-16: Ahmad Bilal, with the current server
 - [ ] Who reviews iOS work? — Ahmad Bilal, before Phase 5 iOS
 - [ ] Which game(s) pilot the native core, and which crash reporter do they use? — Ahmad Bilal, before Phase 6
-- [ ] Install JDK 17/21 on the dev Mac — Ahmad Bilal, before the spike
+- [ ] JDK for Gradle: install JDK 17/21, or use Android Studio's JDK 25 with a newer Gradle — Ahmad Bilal, before the spike
+- [ ] Confirm the spike pass/fail criteria (15 criteria in spike.md) — Ahmad Bilal, before building
+- [ ] Allow network downloads for the spike (Gradle, Kotlin/AGP, kotlin-stdlib, coroutines/serialization, AppLovin MAX SDK) — Ahmad Bilal, before building
 
 ## Decisions & overrides
 - 2026-12-16 Feature started on branch `feature/kmp-core-sdk` from `main` (fd20be5). Plan drafted from `KMP-conversion-assessment.md`.
@@ -65,3 +78,4 @@
 - 2026-12-16 SRS v0.2 with the owner's answers: Unity 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0); Android minSdk 25; promo closes when the app goes to background; cached promo shown offline and kept through fetch failures, latest answer fetched when the network returns, kill switch applied at once; 20 MB image cache; player id never lost when switching backends; remote rollback flag; `holdout` event; no separate tracking URLs (reading to confirm).
 - 2026-12-16 SRS v0.3: cache maximum age 7 days; FR-83 reading confirmed (no separate tracking URLs); NFR-03 and NFR-05 budgets confirmed; Ahmad Bilal owns the request/response contract with the current server.
 - 2026-12-16 G2 closed: SRS v1.0 approved by Ahmad Bilal with FR-36–FR-39 added. Phase 3 started.
+- 2026-12-16 Phase 3 started: design skeleton and KMP spike plan written. Spike prototype will live on `chore/spike-kmp-core` (the push hook does not allow `spike/` branches).
