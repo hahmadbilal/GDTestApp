@@ -52,7 +52,7 @@
 ### G5 Implementation
 - ✅ G5.1 All planned tests green: 472 KMP tests, 145 Unity EditMode, 38 server. Proof: [KMP](evidence/5-implementation/green-all-kmp-20261216-183049.md), [Unity](evidence/5-implementation/green-s6-unity-editmode-20261216-181333.md), [server](evidence/5-implementation/green-s7-server-20261216-174130.md), [review fixes](evidence/5-implementation/green-review-fixes-20261216-183157.md)
 - ❌ G5.2 Code review approved. Independent review done, 11 findings fixed with tests ([record](evidence/5-implementation/code-review-20261216.md)). Missing: Ahmad Bilal's approval.
-- ✅ G5.3 Local pre-merge check passed on the final commit. Proof: [pre-merge](evidence/5-implementation/PREMERGE_PROOF)
+- ✅ G5.3 Local pre-merge check passed on the final commit. Proof: [pre-merge](evidence/5-implementation/pre-merge-feature_kmp-core-engine-20261216-183657.md)
 - ✅ G5.4 Public API dump updated (`api/`, `native/tools/api_dump.sh`). Proof: [api-dump](evidence/5-implementation/api-dump-20261216-183336.md)
 - ✅ G5.5 No TODOs without ticket. Proof: [todo-scan](evidence/5-implementation/todo-scan-20261216-183303.md)
 ### G6 Testing
