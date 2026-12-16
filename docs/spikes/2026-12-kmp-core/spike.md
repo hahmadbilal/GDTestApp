@@ -38,7 +38,7 @@
 Production-quality code, the event pipeline, disk cache, A/B persistence migration, full native container UI (a stub with Close and Install is enough), publishing, Unity Editor stub, MAX adapter itself (only #7's dependency check and #11's non-Unity host).
 
 ## Prototype (planned)
-Branch: `chore/spike-kmp-core` from `feature/kmp-core-sdk`, not merged. (The skill suggests `spike/<slug>`, but the repo's push hook only allows `feature|bugfix|release|hotfix|support|chore|docs/…`.)
+Branch: `chore/spike-kmp-core` from `feature/kmp-core-sdk`, merged back into `feature/kmp-core-sdk` by PR (owner decision 2026-12-16: all feature branches merge into the feature branch, not `main`). (The skill suggests `spike/<slug>`, but the repo's push hook only allows `feature|bugfix|release|hotfix|support|chore|docs/…`.)
 - `native/` Gradle build: `:model`, `:domain` (parser, sanitizer, variant assigner), `:data` (HTTP + JSON + key-value actuals), `:sdk` (facade); `commonTest` with fixtures.
 - Android: `gdpromo-android` (store launcher, installed check, container stub as Activity and as overlay View), `gdpromo-unity-android` (bridge).
 - iOS: static XCFramework of `:sdk`, Swift package with facade and container stub, `.mm` Unity bridge.
