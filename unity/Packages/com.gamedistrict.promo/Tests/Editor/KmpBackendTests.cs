@@ -96,15 +96,15 @@ namespace GameDistrict.Promo.Tests
             Assert.IsFalse(_icon.IsVisible);
         }
 
-        [TestCase("top_right", IconPosition.TopRight)]
-        [TestCase("bottom_left", IconPosition.BottomLeft)]
-        [TestCase("bottom_right", IconPosition.BottomRight)]
-        [TestCase("middle", IconPosition.TopRight)]
-        public void StatePositionMapsToACorner(string position, IconPosition expected)
+        [TestCase("top_right", "TopRight")]
+        [TestCase("bottom_left", "BottomLeft")]
+        [TestCase("bottom_right", "BottomRight")]
+        [TestCase("middle", "TopRight")]
+        public void StatePositionMapsToACorner(string position, string expected)
         {
             _backend.HandleMessage("{\"v\":1,\"type\":\"state\",\"icon_visible\":true,\"icon_position\":\"" + position + "\",\"icon_path\":\"/x.img\",\"item_id\":1}");
 
-            Assert.AreEqual(expected, _icon.Position);
+            Assert.AreEqual(expected, _icon.Position.ToString());
         }
 
         [Test]
