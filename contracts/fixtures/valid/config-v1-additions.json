@@ -1,0 +1,4 @@
+{ "schema_version": 1, "show": true, "config": { "enabled": true },
+  "decision": { "variant": "left", "holdout": false }, "client": { "legacy_backend": false },
+  "items": [ { "id": 413, "format": "icon_fullscreen", "store_id": "com.example.game3", "app_store_id": 0,
+    "icon_url": "https://cdn.example.com/tile-icon.png", "creatives": [ { "url": "https://cdn.example.com/tile.png" } ] } ] }

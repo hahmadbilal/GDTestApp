@@ -26,8 +26,18 @@ namespace GameDistrict.Promo
         {
             get
             {
-                var runner = GDPromoRunner.Instance;
-                return runner != null && runner.IsFullscreenOpen;
+                try
+                {
+                    var backend = BackendHost.Current;
+                    if (backend != null) return backend.IsFullscreenOpen;
+                    var runner = GDPromoRunner.Instance;
+                    return runner != null && runner.IsFullscreenOpen;
+                }
+                catch (Exception e)
+                {
+                    PromoLog.Warn("IsPromoOpen failed: " + e.Message);
+                    return false;
+                }
             }
         }
 
@@ -35,7 +45,18 @@ namespace GameDistrict.Promo
         public static bool VerboseLogging
         {
             get => PromoLog.Verbose;
-            set => PromoLog.Verbose = value;
+            set
+            {
+                PromoLog.Verbose = value;
+                try
+                {
+                    BackendHost.OnVerboseChanged(value);
+                }
+                catch (Exception e)
+                {
+                    PromoLog.Warn("VerboseLogging failed: " + e.Message);
+                }
+            }
         }
 
         /// <summary>
@@ -46,7 +67,7 @@ namespace GameDistrict.Promo
         {
             try
             {
-                GDPromoRunner.GetOrCreate().Configure(appKey, serverUrl);
+                BackendHost.GetOrCreate().Configure(appKey, serverUrl);
             }
             catch (Exception e)
             {
@@ -60,6 +81,12 @@ namespace GameDistrict.Promo
             _level = level;
             try
             {
+                var backend = BackendHost.Current;
+                if (backend != null)
+                {
+                    backend.OnLevelChanged(level);
+                    return;
+                }
                 var runner = GDPromoRunner.Instance;
                 if (runner != null) runner.OnLevelChanged();
             }
@@ -97,6 +124,8 @@ namespace GameDistrict.Promo
             _level = 0;
             OnPromoOpened = null;
             OnPromoClosed = null;
+            BackendHost.Reset();
+            GDPromoSettings.ResetCache();
         }
     }
 }

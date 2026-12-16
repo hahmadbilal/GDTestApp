@@ -1,19 +1,15 @@
 #if UNITY_IOS
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
-using UnityEngine;
-using GameDistrict.Promo.Platform;
 
 namespace GameDistrict.Promo.Editor
 {
     internal static class IosPostBuild
     {
-        private const string QueriesKey = "LSApplicationQueriesSchemes";
-
-        // iOS answers canOpenURL for at most 50 declared schemes.
-        private const int AppleSchemeLimit = 50;
+        private const string QueriesKey = PromotedGamesBuild.QueriesKey;
 
         [PostProcessBuild(100)]
         public static void AddQueriedSchemes(BuildTarget target, string buildPath)
@@ -25,15 +21,14 @@ namespace GameDistrict.Promo.Editor
             plist.ReadFromFile(plistPath);
 
             var schemes = plist.root[QueriesKey]?.AsArray() ?? plist.root.CreateArray(QueriesKey);
-            foreach (var scheme in NativeBridge.IosSchemes)
+            foreach (var scheme in PromotedGamesBuild.IosSchemes(GDPromoSettings.Load()))
             {
                 if (!Contains(schemes, scheme)) schemes.AddString(scheme);
             }
 
-            if (schemes.values.Count > AppleSchemeLimit)
-            {
-                Debug.LogWarning("[GDPromo] " + QueriesKey + " has " + schemes.values.Count + " entries; iOS only answers canOpenURL for the first " + AppleSchemeLimit + ".");
-            }
+            // Counts the schemes other plug-ins declared too; iOS ignores everything past the limit.
+            var error = PromotedGamesBuild.ValidateSchemeCount(schemes.values.Count);
+            if (error != null) throw new BuildFailedException(error);
 
             plist.WriteToFile(plistPath);
         }

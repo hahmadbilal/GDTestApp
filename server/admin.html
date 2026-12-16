@@ -96,6 +96,7 @@ pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; fon
     <span class="stat">Promo requests <b id="c-promo">0</b></span>
     <span class="stat">Events <b id="c-events">0</b></span>
     <span class="stat">Errors <b id="c-errors">0</b></span>
+    <span class="stat">Hold-outs <b id="c-holdouts">0</b></span>
     <span class="stat">Duplicates dropped <b id="c-dups">0</b></span>
     <button class="small" id="reset">Reset counters</button>
   </div>
@@ -505,6 +506,7 @@ pre { margin: 0; background: var(--code); border-radius: 8px; padding: 10px; fon
       $("c-promo").textContent = data.counts.promo_requests;
       $("c-events").textContent = data.counts.events;
       $("c-errors").textContent = data.counts.errors;
+      $("c-holdouts").textContent = data.counts.holdouts;
       $("c-dups").textContent = data.counts.duplicates;
       renderModes(data);
       renderEvents(data.recent);

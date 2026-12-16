@@ -1,0 +1,1 @@
+{ "show": true, "items": [ { "id": 1, "store_id": "com.example.game2", "store_url": "http://evil/x", "icon_url": "https://x/i.png", "creatives": [ { "url": "https://x/c.png" } ] } ] }

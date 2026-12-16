@@ -1,0 +1,1 @@
+{ "show": true, "config": { "experiment": { "id": "e", "variants": [ { "name": "a", "weight": 0 } ] } } }

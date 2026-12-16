@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gdpromo/bridge-message.schema.json",
+  "title": "Unity <-> native bridge payload, protocol v1 (03-design.md section 3.5)",
+  "description": "Typed calls carry primitives; JSON crosses only as start options (C# -> native) and OnCoreMessage envelopes (native -> C#). Receivers ignore unknown keys and unknown types; this schema is strict so fixtures catch typos.",
+  "type": "object",
+  "required": ["v", "type"],
+  "properties": {
+    "v": { "const": 1 },
+    "type": { "enum": ["options", "state", "opened", "closed", "identity", "backend"] }
+  },
+  "oneOf": [
+    { "properties": { "type": { "const": "options" }, "v": true, "host": { "enum": ["unity", "native", "max"] }, "verbose": { "type": "boolean" },
+        "player": { "type": ["string", "null"] }, "experiment_id": { "type": ["string", "null"] }, "variant": { "type": ["string", "null"] },
+        "legacy_events_path": { "type": ["string", "null"] },
+        "promoted_games": { "type": "array", "maxItems": 50, "items": { "type": "object", "required": ["package"],
+          "properties": { "package": { "type": "string", "minLength": 3 }, "ios_scheme": { "type": "string" } }, "additionalProperties": false } } },
+      "required": ["host"], "additionalProperties": false },
+    { "properties": { "type": { "const": "state" }, "v": true, "icon_visible": { "type": "boolean" },
+        "icon_position": { "enum": ["top_right", "top_left", "bottom_right", "bottom_left"] },
+        "icon_path": { "type": ["string", "null"] }, "item_id": { "type": ["integer", "null"] },
+        "experiment_id": { "type": "string" }, "variant": { "type": "string" } },
+      "required": ["icon_visible", "icon_position"], "additionalProperties": false,
+      "if": { "properties": { "icon_visible": { "const": true } } }, "then": { "required": ["icon_path", "item_id"], "properties": { "icon_path": { "type": "string", "minLength": 1 }, "item_id": { "type": "integer" } } } },
+    { "properties": { "type": { "const": "opened" }, "v": true, "item_id": { "type": "integer" } }, "required": ["item_id"], "additionalProperties": false },
+    { "properties": { "type": { "const": "closed" }, "v": true, "item_id": { "type": "integer" },
+        "reason": { "enum": ["user", "install", "kill_switch", "background", "store_failed"] } }, "required": ["item_id", "reason"], "additionalProperties": false },
+    { "properties": { "type": { "const": "identity" }, "v": true, "player": { "type": "string", "pattern": "^[0-9a-fA-F-]{36}$" },
+        "experiment_id": { "type": "string" }, "variant": { "type": "string" } }, "required": ["player"], "additionalProperties": false },
+    { "properties": { "type": { "const": "backend" }, "v": true, "next_launch": { "enum": ["csharp", "kmp"] } }, "required": ["next_launch"], "additionalProperties": false }
+  ]
+}

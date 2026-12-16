@@ -118,6 +118,66 @@ class FakeServerTest(unittest.TestCase):
         self.state.mode = "disabled"
         self.assertFalse(json.loads(self.promo()[1])["config"]["enabled"])
 
+    # --- S7 (04-test-plan.md: TC-101, TC-129, hold-out, decision, schema and rollback modes) ---
+
+    def test_new_request_fields_are_accepted_and_recorded(self):
+        request = {"app_key": "test-key", "player": "p-1", "installed": [], "level": 0,
+                   "sdk_version": "0.2.0", "platform": "android", "host": "unity",
+                   "capabilities": {"formats": ["icon_fullscreen"], "creatives": ["still"]}}
+        status, body = self.request("POST", "/v1/promo", request)
+        self.assertEqual(200, status)
+        self.assertEqual("0.2.0", self.state.last_request["sdk_version"])
+        state = json.loads(self.request("GET", "/admin/state")[1])
+        self.assertEqual("android", state["last_request"]["platform"])
+        self.assertEqual(json.loads(self.promo()[1])["items"], json.loads(body)["items"], "the fields change nothing")
+
+    def test_holdout_mode(self):
+        self.state.mode = "holdout"
+        answer = json.loads(self.promo()[1])
+        self.assertTrue(answer["decision"]["holdout"])
+        self.assertTrue(answer["show"], "hold-out is the server's decision, the answer stays valid")
+
+    def test_server_variant_mode(self):
+        self.state.mode = "server_variant"
+        answer = json.loads(self.promo()[1])
+        names = [v["name"] for v in answer["config"]["experiment"]["variants"]]
+        self.assertIn(answer["decision"]["variant"], names)
+
+    def test_legacy_backend_mode(self):
+        self.state.mode = "legacy_backend"
+        self.assertTrue(json.loads(self.promo()[1])["client"]["legacy_backend"])
+
+    def test_future_schema_mode(self):
+        self.state.mode = "schema_v2"
+        self.assertEqual(2, json.loads(self.promo()[1])["schema_version"])
+
+    def test_normal_answer_carries_schema_version_1(self):
+        self.assertEqual(1, json.loads(self.promo()[1])["schema_version"])
+
+    def test_items_declare_their_format(self):
+        for item in json.loads(self.promo()[1])["items"]:
+            self.assertEqual("icon_fullscreen", item["format"])
+
+    def test_holdout_event_accepted(self):
+        status, _ = self.request("POST", "/v1/events", event("h-1", type="holdout", target_id=0))
+        self.assertEqual(200, status)
+        self.assertEqual(1, self.state.counts["holdouts"])
+
+    def test_events_with_kmp_fields_accepted(self):
+        status, _ = self.request("POST", "/v1/events", event("k-1", placement="icon", sdk_version="0.2.0", platform="ios", backend="kmp"))
+        self.assertEqual(200, status)
+        state = json.loads(self.request("GET", "/admin/state")[1])
+        self.assertEqual("kmp", state["recent"][0]["backend"])
+
+    def test_v01_events_still_accepted(self):
+        # v0.1 C# sent empty placement and reason on every event.
+        status, _ = self.request("POST", "/v1/events", event("old-1", placement="", reason=""))
+        self.assertEqual(200, status)
+
+    def test_backend_field_must_be_known(self):
+        status, _ = self.request("POST", "/v1/events", event("b-1", backend="flash"))
+        self.assertEqual(400, status)
+
     def test_event_dedupe(self):
         status, body = self.request("POST", "/v1/events", event("same"))
         self.assertEqual(200, status)
@@ -274,8 +334,9 @@ class FakeServerTest(unittest.TestCase):
         self.promo()
         self.assertEqual(200, self.request("POST", "/admin/reset", {})[0])
         state = self.admin_state()
-        self.assertEqual({"promo_requests": 0, "events": 0, "errors": 0, "duplicates": 0}, state["counts"])
+        self.assertEqual({"promo_requests": 0, "events": 0, "errors": 0, "holdouts": 0, "duplicates": 0}, state["counts"])
         self.assertEqual([], state["recent"])
+        self.assertIsNone(state["last_request"])
 
     def test_invalid_promo_file(self):
         with open(self.promo_file, "w", encoding="utf-8") as f:

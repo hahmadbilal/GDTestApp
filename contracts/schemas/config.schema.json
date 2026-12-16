@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gdpromo/config.schema.json",
+  "title": "POST /v1/promo answer (server -> SDK)",
+  "description": "What a conforming server sends. The SDK is more lenient (unknown fields ignored, values clamped, bad items dropped; 03-design.md section 5), so this schema checks servers, not client tolerance.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "type": "integer", "minimum": 1, "default": 1 },
+    "show": { "type": "boolean", "default": false },
+    "refresh_seconds": { "type": "integer", "minimum": 30, "maximum": 86400, "default": 300 },
+    "retry_seconds": { "type": "integer", "minimum": 10, "maximum": 3600, "default": 60 },
+    "config": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "icon_after_level": { "type": "integer", "minimum": 0, "default": 0 },
+        "close_delay_seconds": { "type": "number", "minimum": 0, "maximum": 30, "default": 3 },
+        "max_fullscreen_per_session": { "type": "integer", "minimum": 0, "maximum": 100, "default": 1 },
+        "experiment": {
+          "type": "object",
+          "required": ["id", "variants"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "variants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "weight"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 1 },
+                  "weight": { "type": "integer", "minimum": 1 },
+                  "icon_position": { "enum": ["top_right", "top_left", "bottom_right", "bottom_left"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "variant": { "type": "string", "minLength": 1 },
+        "holdout": { "type": "boolean", "default": false }
+      }
+    },
+    "client": {
+      "type": "object",
+      "properties": { "legacy_backend": { "type": "boolean", "default": false } }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["id", "store_id", "icon_url", "creatives"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "format": { "type": "string", "default": "icon_fullscreen" },
+          "store_id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$", "maxLength": 255 },
+          "store_url": { "type": "string", "pattern": "^https://play\\.google\\.com/" },
+          "app_store_id": { "type": "integer", "minimum": 0 },
+          "icon_url": { "type": "string", "pattern": "^https?://", "maxLength": 2048 },
+          "creatives": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["url"],
+              "properties": {
+                "url": { "type": "string", "pattern": "^https?://" },
+                "kind": { "type": "string", "default": "still" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
