@@ -14,6 +14,6 @@ object GDPromoIos {
     fun create(): GDPromoCore {
         val main = IosMainQueue()
         return GDPromoCore("ios", NSBundle.mainBundle.bundleIdentifier ?: "", UrlSessionHttp(main), UserDefaultsStore(), main,
-            SchemeInstalledApps(), ::currentTimeMillis)
+            SchemeInstalledApps(), { _, done -> done(false) } /* S5: iOS store sheet */, ::currentTimeMillis)
     }
 }

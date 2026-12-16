@@ -15,7 +15,7 @@ object GDPromoAndroid {
     fun create(context: Context): GDPromoCore {
         val main = AndroidMainQueue()
         return GDPromoCore("android", context.packageName, UrlConnectionHttp(main), SharedPrefsStore(context), main,
-            PackageManagerInstalledApps(context), ::currentTimeMillis)
+            PackageManagerInstalledApps(context), { _, done -> done(false) } /* S4: Android store launcher */, ::currentTimeMillis)
     }
 }
 
@@ -39,11 +39,10 @@ object UnityBridge {
             if (core != null) return@post
             this.callbackObject = callbackObject
             val c = GDPromoAndroid.create(context).apply { verboseLogging = verbose }
-            c.setListener(object : GDPromoListener {
-                override fun onStateChanged(stateJson: String) { publish(stateJson) }
-            })
+            c.setListener { publish(it) }
             core = c
-            if (!c.start(appKey, serverUrl, playerId, "unity", gamesJson)) { core = null; Log.w("GDPromo", "start refused") }
+            val o = GDPromoOptions().apply { host = "unity"; this.playerId = playerId; promotedGamesJson = gamesJson }
+            if (!c.start(appKey, serverUrl, o)) { core = null; Log.w("GDPromo", "start refused") }
             else publish(c.stateJson)
         }
     }

@@ -30,3 +30,14 @@ fun interface InstalledApps {
 
 data class PromotedGame(val packageName: String, val iosScheme: String)
 
+
+/** What the store launcher needs from an item (SRS FR-51, FR-52). */
+data class StoreTarget(val storeId: String, val storeUrl: String?, val appStoreId: Long)
+
+/**
+ * Opens the store page. [done] runs on the main queue with whether the store opened: on Android right
+ * after the launch; on iOS when the in-app App Store sheet is dismissed (or failed to load).
+ */
+fun interface StoreLauncher {
+    fun open(target: StoreTarget, done: (Boolean) -> Unit)
+}
