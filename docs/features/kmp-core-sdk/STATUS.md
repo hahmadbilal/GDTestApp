@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 1 Planning | ✅ Done | [01-plan.md](01-plan.md) | v0.3 approved 2026-12-16 |
 | 2 Requirements & Analysis | ✅ Done | [02-srs.md](02-srs.md) | v1.0 approved 2026-12-16 |
-| 3 Design | 🟡 In progress | [03-design.md](03-design.md) | v0.1 skeleton: layer placement, architecture diagram, ADR backlog. [KMP spike](../../spikes/2026-12-kmp-core/spike.md) running 2026-12-16 to 2026-12-30 |
+| 3 Design | 🟡 In progress | [03-design.md](03-design.md) | v0.2: sections 3–11 drafted; traceability, ADRs 0003–0009 and sign-off pending. [KMP spike](../../spikes/2026-12-kmp-core/spike.md) running 2026-12-16 to 2026-12-30 |
 | 4 TDD | ⬜ Not started | 04-test-plan.md | |
 | 5 Implementation | ⬜ Not started | | |
 | 6 Testing | ⬜ Not started | 06-test-report.md | |
@@ -35,13 +35,13 @@
 ### G3 Design
 - ❌ G3.1 Architecture approach decided (decision record). Missing: spike results and ADR-0002
 - ❌ G3.2 Layer-placement table filled. Draft in [03-design.md](03-design.md) §2. Missing: design sign-off
-- ❌ G3.3 Public API contract in C#, Kotlin and Swift. Not started
+- ❌ G3.3 Public API contract in C#, Kotlin and Swift. Draft in [03-design.md](03-design.md) §3 (v0.2). Missing: `contracts/` fixtures, design sign-off
 - ❌ G3.4 Architecture diagram. Draft in 03-design.md §2b. Missing: render check, sign-off
-- ❌ G3.5 Public API signatures. Not started
-- ❌ G3.6 Data/config schema. Not started
-- ❌ G3.7 Threading & lifecycle model. Not started
-- ❌ G3.8 Security/privacy review. Not started
-- ❌ G3.9 Lo-fi layouts (native container). Not started
+- ❌ G3.5 Public API signatures. Draft in 03-design.md §3.2–§3.5. Missing: design sign-off
+- ❌ G3.6 Data/config schema. Draft in 03-design.md §4–§6. Missing: contract-owner agreement on FR-80–FR-84 additions, sign-off
+- ❌ G3.7 Threading & lifecycle model. Draft in 03-design.md §7. Missing: spike #12 device check for ADR-0003, sign-off
+- ❌ G3.8 Security/privacy review. Draft in 03-design.md §9. Missing: privacy manifest check (needs signing), sign-off
+- ❌ G3.9 Lo-fi layouts (native container). Draft in 03-design.md §11. Missing: owner approval
 - ❌ G3.10 ADR for each major decision. ADR-0001 proposed; 0002–0008 listed
 - ❌ G3.11 Every FR maps to a design element. Not started
 - ❌ G3.12 Contracts check output. Not started
@@ -80,4 +80,5 @@
 - 2026-12-16 SRS v0.3: cache maximum age 7 days; FR-83 reading confirmed (no separate tracking URLs); NFR-03 and NFR-05 budgets confirmed; Ahmad Bilal owns the request/response contract with the current server.
 - 2026-12-16 G2 closed: SRS v1.0 approved by Ahmad Bilal with FR-36–FR-39 added. Phase 3 started.
 - 2026-12-16 Phase 3 started: design skeleton and KMP spike plan written. Spike prototype will live on `chore/spike-kmp-core` (the push hook does not allow `spike/` branches).
+- 2026-12-16 Design v0.2: sections 3–11 drafted on `docs/kmp-core-design` (proposals for the owner: Dialog container (Q-6), C# backend in the Editor (Q-5), no EDM4U thanks to the pre-shrunk AAR (Q-8), ObjC++ iOS shell for Unity, 5 MB image cap, optional backend fields on events).
 - 2026-12-16 Spike criteria confirmed; JDK 17 via Homebrew; downloads allowed except AppLovin MAX (criterion 7 not measured for now). Spike time box 2026-12-16 to 2026-12-30.
