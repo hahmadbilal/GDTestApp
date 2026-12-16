@@ -36,3 +36,12 @@ class PackageManagerInstalledApps(context: Context) : InstalledApps {
         try { pm.getPackageInfo(game.packageName, 0); game.packageName } catch (_: PackageManager.NameNotFoundException) { null }
     }
 }
+
+/** Reads the header only (inJustDecodeBounds): no pixels are decoded (SRS FR-63). */
+class BitmapProbe(private val files: JavaFileStore) : com.gamedistrict.promo.domain.ImageProbe {
+    override fun size(name: String): Pair<Int, Int>? {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(files.pathOf(name), o)
+        return if (o.outWidth > 0 && o.outHeight > 0) o.outWidth to o.outHeight else null
+    }
+}

@@ -14,11 +14,11 @@ object BridgeMessages {
 
     private fun envelope(type: String) = JsonWriter().beginObject().field("v", PROTOCOL_VERSION).field("type", type)
 
-    fun state(s: PromoState, iconPath: String? = null): String {
+    fun state(s: PromoState): String {
         val w = envelope("state")
             .field("icon_visible", s.iconVisible)
             .field("icon_position", s.iconPosition.wireName())
-            .field("icon_path", if (s.iconVisible) iconPath else null)
+            .field("icon_path", if (s.iconVisible) s.iconPath else null)
         val item = s.item?.takeIf { s.iconVisible }
         if (item != null) w.field("item_id", item.id) else w.field("item_id", null as String?)
         return w.field("experiment_id", s.experimentId).field("variant", s.variant).endObject().toString()
@@ -58,5 +58,18 @@ object PromotedGamesJson {
             val pkg = o.str("package") ?: return@mapNotNull null
             PromotedGame(pkg, o.str("ios_scheme") ?: "")
         }
+    }
+}
+
+/** The last good answer on disk (`answer.json`, design §4): raw body, re-sanitized on load. */
+object JsonCache {
+    class Cached(val savedAt: Long, val source: String, val body: String)
+
+    fun answer(savedAtMillis: Long, source: String, body: String): String =
+        JsonWriter().beginObject().field("v", 1L).field("saved_at_ms", savedAtMillis).field("source", source).field("body", body).endObject().toString()
+
+    fun read(text: String?): Cached? {
+        val o = try { text?.let { JsonReader.parse(it, maxDepth = 4) as? JsonValue.Obj } } catch (_: JsonException) { null } ?: return null
+        return Cached(o.long("saved_at_ms", 0), o.str("source") ?: return null, o.str("body") ?: return null)
     }
 }

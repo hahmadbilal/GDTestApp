@@ -76,7 +76,7 @@ class EventsAndImagesTest {
         assertTrue(http.eventsOfType("error").single().contains("\"reason\":\"http_503\""))
         queue.advance(queue.pendingDelays().first()); queue.advance(5_000) // timeout
         assertEquals(2, http.eventsOfType("error").size)
-        c.onBackground(); queue.advance(31 * 60_000L); c.onForeground(); http.reply(HttpResult(false, 503))
+        c.onBackground(); queue.advance(31 * 60_000L); c.onForeground(); http.replyLatest(HttpResult(false, 503))
         assertEquals(3, http.eventsOfType("error").size, "new session reports again")
     }
 

@@ -4,6 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.util.Log
 import com.gamedistrict.promo.data.AndroidMainQueue
+import com.gamedistrict.promo.data.BitmapProbe
+import com.gamedistrict.promo.data.ExecutorWorkQueue
+import com.gamedistrict.promo.data.JavaFileStore
+import com.gamedistrict.promo.data.UrlConnectionDownloader
 import com.gamedistrict.promo.data.PackageManagerInstalledApps
 import com.gamedistrict.promo.data.SharedPrefsStore
 import com.gamedistrict.promo.data.UrlConnectionHttp
@@ -14,8 +18,10 @@ object GDPromoAndroid {
     @JvmStatic
     fun create(context: Context): GDPromoCore {
         val main = AndroidMainQueue()
+        val files = JavaFileStore(java.io.File(context.applicationContext.filesDir, "gdpromo"))
         return GDPromoCore("android", context.packageName, UrlConnectionHttp(main), SharedPrefsStore(context), main,
-            PackageManagerInstalledApps(context), { _, done -> done(false) } /* S4: Android store launcher */, ::currentTimeMillis)
+            PackageManagerInstalledApps(context), { _, done -> done(false) } /* S4: Android store launcher */,
+            ExecutorWorkQueue(main), files, UrlConnectionDownloader(main, files), BitmapProbe(files), ::currentTimeMillis)
     }
 }
 

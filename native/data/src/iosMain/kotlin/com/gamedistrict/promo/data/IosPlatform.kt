@@ -8,12 +8,12 @@ import com.gamedistrict.promo.domain.InstalledApps
 import com.gamedistrict.promo.domain.PromotedGame
 import com.gamedistrict.promo.model.HttpResult
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
-import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLErrorDomain
@@ -45,7 +45,8 @@ class IosMainQueue : MainQueue {
         }
         return Cancellable { cancelled = true }
     }
-    override fun nowMillis(): Long = (NSProcessInfo.processInfo.systemUptime * 1000).toLong()
+    // CLOCK_MONOTONIC keeps counting while the device sleeps; systemUptime does not (design §7).
+    override fun nowMillis(): Long = (platform.posix.clock_gettime_nsec_np(platform.posix.CLOCK_MONOTONIC.convert()) / 1_000_000u).toLong()
 }
 
 /** NSURLSession with an ephemeral configuration (no cookies or URL cache on disk). */

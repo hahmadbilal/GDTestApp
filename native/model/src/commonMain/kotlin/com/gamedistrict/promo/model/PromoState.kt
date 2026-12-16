@@ -8,6 +8,8 @@ data class PromoState(
     val experimentId: String,
     val variant: String,
     val closeDelaySeconds: Float,
+    /** Local icon file for the host to draw (SRS FR-33). */
+    val iconPath: String? = null,
 ) {
     companion object {
         val EMPTY = PromoState(false, null, IconPosition.TopRight, "", "", 3f)

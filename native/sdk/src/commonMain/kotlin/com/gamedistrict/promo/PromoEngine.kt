@@ -1,6 +1,8 @@
 package com.gamedistrict.promo
 
 import com.gamedistrict.promo.data.BridgeMessages
+import com.gamedistrict.promo.data.ImageStore
+import com.gamedistrict.promo.data.JsonCache
 import com.gamedistrict.promo.data.ParseResult
 import com.gamedistrict.promo.data.PromoRequestBody
 import com.gamedistrict.promo.data.PromoResponseParser
@@ -8,6 +10,10 @@ import com.gamedistrict.promo.domain.Assignment
 import com.gamedistrict.promo.domain.Backoff
 import com.gamedistrict.promo.domain.Cancellable
 import com.gamedistrict.promo.domain.ErrorReasons
+import com.gamedistrict.promo.domain.FileStore
+import com.gamedistrict.promo.domain.ImageDownloader
+import com.gamedistrict.promo.domain.ImageProbe
+import com.gamedistrict.promo.domain.WorkQueue
 import com.gamedistrict.promo.domain.HttpClient
 import com.gamedistrict.promo.domain.InstalledApps
 import com.gamedistrict.promo.domain.KeyValueStore
@@ -18,6 +24,7 @@ import com.gamedistrict.promo.domain.StoreLauncher
 import com.gamedistrict.promo.domain.StoreTarget
 import com.gamedistrict.promo.domain.VariantAssigner
 import com.gamedistrict.promo.model.HttpResult
+import com.gamedistrict.promo.model.PromoEvent
 import com.gamedistrict.promo.model.PromoItem
 import com.gamedistrict.promo.model.PromoSettings
 import com.gamedistrict.promo.model.PromoState
@@ -50,6 +57,10 @@ internal class PromoEngine(
     private val main: MainQueue,
     private val installedApps: InstalledApps,
     private val storeLauncher: StoreLauncher,
+    private val work: WorkQueue,
+    private val files: FileStore,
+    downloader: ImageDownloader,
+    probe: ImageProbe,
     private val wallClock: () -> Long,
     private val random: () -> Double,
     private val log: (String) -> Unit,
@@ -66,6 +77,16 @@ internal class PromoEngine(
 
     private val assigner = VariantAssigner(store)
     private val sessions = SessionTracker()
+    private val events = EventPipeline(http, main, work, files, store, config.serverUrl + "/v1/events", config.platform, log)
+    private val images = ImageStore(files, downloader, probe, wallClock, work)
+
+    // Images per item (SRS FR-30, FR-63): ready paths, loading, or failed.
+    private class Images(val iconPath: String?, val creativePath: String?, val failed: Boolean)
+    private val itemImages = HashMap<String, Images?>() // keyed by item id and URLs; null value = loading
+    private fun PromoItem.imageKey() = "$id|$iconUrl|$creativeUrl"
+    private val reportedErrors = HashSet<String>()
+    private var holdoutReported = false
+    private var lastSeenIconItem: Long? = null
     private var settings: PromoSettings? = null
     private var settingsAt = 0L
     private var pending: PromoSettings? = null
@@ -98,16 +119,22 @@ internal class PromoEngine(
             ?: store.getString(PLAYER_KEY)?.takeIf { isUuid(it) }
             ?: Uuid.random().toString().also { store.setString(PLAYER_KEY, it) }
         assigner.import(experimentId, variant)
-        restoreCachedAnswer()
+        events.load(legacyEventsPath)
         reportIdentity()
+        work.submit({ files.readText(ANSWER_FILE) }) { text ->
+            if (running && settings == null) restoreCachedAnswer(text)
+        }
         fetch()
     }
+
+    var legacyEventsPath: String? = null
 
     fun stop() {
         running = false
         inFlight = false
         generation++
         timer?.cancel(); timeout?.cancel()
+        events.stop()
         shownItem = null
     }
 
@@ -142,9 +169,8 @@ internal class PromoEngine(
             is ParseResult.Ok -> {
                 failures = 0
                 lastError = null
-                store.setString(CACHE_KEY, result.body!!)
-                store.setString(CACHE_AT_KEY, wallClock().toString())
-                store.setString(CACHE_SOURCE_KEY, source())
+                val text = JsonCache.answer(wallClock(), source(), result.body!!)
+                work.submit({ files.writeTextAtomic(ANSWER_FILE, text) }) {}
                 receive(parsed.settings, wallClock())
                 schedule(parsed.settings.refreshSeconds * 1000L)
             }
@@ -154,6 +180,7 @@ internal class PromoEngine(
     private fun fail(reason: String, result: HttpResult?) {
         log("promo request failed: $reason")
         lastError = reason
+        trackError(reason, 0)
         failures++
         // SRS FR-61: keep showing the last good answer through failures, up to its max age.
         if (settings != null && wallClock() - settingsAt > CACHE_MAX_AGE_MS) { settings = null; assignment = Assignment.NONE }
@@ -173,11 +200,12 @@ internal class PromoEngine(
 
     private fun source() = config.serverUrl + "|" + config.appKey
 
-    private fun restoreCachedAnswer() {
-        if (store.getString(CACHE_SOURCE_KEY) != source()) return // SRS FR-05: never another server's answer
-        val at = store.getString(CACHE_AT_KEY)?.toLongOrNull() ?: return
+    private fun restoreCachedAnswer(text: String?) {
+        val cached = JsonCache.read(text) ?: return
+        if (cached.source != source()) return // SRS FR-05: never another server's answer
+        val at = cached.savedAt
         if (wallClock() - at > CACHE_MAX_AGE_MS || at - wallClock() > CLOCK_SKEW_MS) return
-        val parsed = PromoResponseParser.parse(store.getString(CACHE_KEY)) as? ParseResult.Ok ?: return
+        val parsed = PromoResponseParser.parse(cached.body) as? ParseResult.Ok ?: return // re-sanitized on load
         apply(parsed.settings, at)
     }
 
@@ -194,8 +222,48 @@ internal class PromoEngine(
         settings = newSettings
         settingsAt = at
         assignment = if (newSettings.enabled) assigner.resolve(newSettings.experiment, playerId, newSettings.decisionVariant) else Assignment.NONE
+        events.paused = !newSettings.enabled
+        if (newSettings.holdout && newSettings.enabled && !holdoutReported) { holdoutReported = true; track("holdout", "", 0) }
         reportIdentity()
+        prefetch()
         publish()
+    }
+
+    // --- events (SRS FR-65–FR-67, FR-82) ---
+
+    private fun track(type: String, placement: String?, targetId: Long, reason: String? = null) {
+        events.add(PromoEvent(type, placement, targetId, assignment.experimentId, assignment.variantName,
+            Uuid.random().toString(), wallClock() / 1000, reason, config.appKey, playerId))
+    }
+
+    private fun trackError(reason: String, targetId: Long) {
+        if (reportedErrors.add(reason)) track("error", null, targetId, reason)
+    }
+
+    // --- images (SRS FR-30, FR-63, FR-64; NFR-06) ---
+
+    private fun candidates(): List<PromoItem> {
+        val s = settings ?: return emptyList()
+        if (!s.wantsPromo) return emptyList()
+        return s.items.filter { it.storeId !in installed && it.storeId != config.ownPackage }
+    }
+
+    /** Loads the images of the first two items that can still be shown. */
+    private fun prefetch() {
+        for (item in candidates().filter { itemImages[it.imageKey()]?.failed != true }.take(PREFETCH_ITEMS)) {
+            if (itemImages.containsKey(item.imageKey())) continue
+            itemImages[item.imageKey()] = null
+            images.ensure(item.iconUrl) { icon ->
+                images.ensure(item.creativeUrl) { creative ->
+                    val ok = icon != null && creative != null
+                    itemImages[item.imageKey()] = Images(icon, creative, !ok)
+                    if (!ok) trackError(ErrorReasons.MISSING_IMAGES, item.id)
+                    images.trim(settings?.items?.flatMap { listOf(it.iconUrl, it.creativeUrl) }?.toSet() ?: emptySet())
+                    if (!ok) prefetch()
+                    publish()
+                }
+            }
+        }
     }
 
     private fun reportIdentity() {
@@ -217,7 +285,11 @@ internal class PromoEngine(
     private fun eligibleItem(): PromoItem? {
         val s = settings ?: return null
         if (!s.wantsPromo || openedThisSession >= s.maxFullscreenPerSession || level < s.iconAfterLevel) return null
-        return s.items.firstOrNull { it.storeId !in installed && it.storeId != config.ownPackage }
+        for (item in candidates()) {
+            val img = itemImages[item.imageKey()] ?: return null // first item still loading: wait, keep answer order
+            if (!img.failed) return item
+        }
+        return null
     }
 
     private fun publish() {
@@ -226,6 +298,7 @@ internal class PromoEngine(
         val next = PromoState(
             iconVisible = item != null,
             item = item,
+            iconPath = item?.let { itemImages[it.imageKey()]?.iconPath },
             iconPosition = assignment.iconPosition,
             experimentId = assignment.experimentId,
             variant = assignment.variantName,
@@ -233,6 +306,10 @@ internal class PromoEngine(
         )
         if (next == state) return
         state = next
+        // SRS FR-66: one icon `seen` per appearance; a refresh that keeps the icon is not a new one.
+        val shownId = next.item?.id
+        if (shownId != null && shownId != lastSeenIconItem) track("seen", "icon", shownId)
+        lastSeenIconItem = shownId
         out.message(BridgeMessages.state(next))
     }
 
@@ -245,13 +322,14 @@ internal class PromoEngine(
         val candidates = config.games.filter { it.packageName == item.storeId }
         if (candidates.isNotEmpty() && installedApps.installed(candidates).contains(item.storeId)) {
             installed = installed + item.storeId
+            prefetch()
             publish()
             return false
         }
         shownItem = item
         opened = false
         dismissReason = null
-        if (!out.showPromo(BridgeMessages.promo(item, state.closeDelaySeconds))) { shownItem = null; return false }
+        if (!out.showPromo(BridgeMessages.promo(item, state.closeDelaySeconds, itemImages[item.imageKey()]?.creativePath))) { shownItem = null; return false }
         return true
     }
 
@@ -261,6 +339,8 @@ internal class PromoEngine(
         opened = true
         openedAt = main.nowMillis()
         openedThisSession++
+        lastSeenIconItem = null // the icon is gone while the full-screen is open
+        track("seen", "fullscreen", item.id)
         out.message(BridgeMessages.opened(item.id))
     }
 
@@ -281,6 +361,7 @@ internal class PromoEngine(
         val item = shownItem ?: return
         if (!opened || storeAway || dismissReason != null) return
         storeAway = true
+        track("tapped", "fullscreen", item.id) // SRS FR-50: before the store opens
         storeLauncher.open(StoreTarget(item.storeId, item.storeUrl, item.appStoreId)) { ok ->
             if (shownItem === item) requestDismiss(if (ok) REASON_INSTALL else REASON_STORE_FAILED)
         }
@@ -297,7 +378,8 @@ internal class PromoEngine(
         val reason = dismissReason ?: REASON_USER
         val wasOpened = opened
         shownItem = null; opened = false; dismissReason = null; storeAway = false
-        if (wasOpened) out.message(BridgeMessages.closed(item.id, reason))
+        if (wasOpened) { track("closed", "fullscreen", item.id); out.message(BridgeMessages.closed(item.id, reason)) }
+        state = PromoState.EMPTY // the icon comes back as a new appearance (SRS FR-66)
         val p = pending
         if (p != null) { pending = null; apply(p, settingsAt) } else publish()
     }
@@ -316,6 +398,8 @@ internal class PromoEngine(
         if (!running) return
         if (newSession) {
             openedThisSession = 0
+            reportedErrors.clear()
+            holdoutReported = false
             publish()
             fetch()
         } else if (!inFlight) {
@@ -329,9 +413,8 @@ internal class PromoEngine(
     companion object {
         const val VERSION = "0.2.0"
         const val PLAYER_KEY = "gdpromo.core.player_id"
-        const val CACHE_KEY = "gdpromo.core.answer"
-        const val CACHE_AT_KEY = "gdpromo.core.answer_at"
-        const val CACHE_SOURCE_KEY = "gdpromo.core.answer_source"
+        const val ANSWER_FILE = "answer.json"
+        const val PREFETCH_ITEMS = 2
         const val NEXT_BACKEND_KEY = "gdpromo.core.next_backend"
         const val PROMO_TIMEOUT_SECONDS = 5
         const val DEFAULT_RETRY_SECONDS = 60

@@ -55,6 +55,8 @@ internal class FakeHttp : HttpClient {
     fun releaseEvents(status: Int = 200) { val w = ArrayList(eventWaiting); eventWaiting.clear(); w.forEach { it(HttpResult(status in 200..299, status, "{}")) } }
     fun eventsOfType(type: String) = events.filter { it.contains("\"type\":\"$type\"") }
     fun reply(result: HttpResult) = waiting.removeAt(0)(result)
+    /** Answers the newest promo request (older ones may have timed out already). */
+    fun replyLatest(result: HttpResult) = waiting.removeAt(waiting.lastIndex)(result)
     fun replyOk(body: String) = reply(HttpResult(true, 200, body))
     val pending get() = waiting.size
 }

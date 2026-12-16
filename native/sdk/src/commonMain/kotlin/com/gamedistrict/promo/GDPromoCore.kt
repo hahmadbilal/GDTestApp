@@ -87,8 +87,10 @@ class GDPromoCore internal constructor(
         if (startedWith == key to url) return@guard true
         engine?.stop()
         val config = EngineConfig(key, url, platform, options.host, ownPackage, PromotedGamesJson.parse(options.promotedGamesJson))
-        val e = PromoEngine(config, http, store, main, installedApps, storeLauncher, wallClock, { Random.nextDouble() }, ::log, Output())
+        val e = PromoEngine(config, http, store, main, installedApps, storeLauncher, work, files, downloader, probe, wallClock,
+            { Random.nextDouble() }, ::log, Output())
         e.setLevel(pendingLevel)
+        e.legacyEventsPath = options.legacyEventsPath
         engine = e
         startedWith = key to url
         e.start(options.playerId, options.experimentId, options.variant)
