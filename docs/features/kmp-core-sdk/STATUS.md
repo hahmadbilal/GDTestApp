@@ -1,5 +1,5 @@
 # KMP core for the GDPromo SDK — Status
-**Current phase:** 4. TDD   **Last updated:** 2026-12-16
+**Current phase:** 5. Implementation   **Last updated:** 2026-12-16
 ## Platform profile
 - Approach: kmp-core, all client-side business logic in a layered KMP core (`model → domain → data → sdk`) shared by the Unity plug-in now and the ad SDK / MAX adapters later; server brain decides what shows; native full-screen containers; Unity renders buttons only ([ADR-0001, proposed](adr/0001-layered-kmp-core-thin-dependencies.md)). Confirmed by the spike in Phase 3; fallback: Kotlin + Swift cores on the same fixtures
 - Deliverables now: Unity package `com.gamedistrict.promo` (Android + iOS) on a KMP core with native containers; C# core kept as default until parity
@@ -13,8 +13,8 @@
 | 1 Planning | ✅ Done | [01-plan.md](01-plan.md) | v0.3 approved 2026-12-16 |
 | 2 Requirements & Analysis | ✅ Done | [02-srs.md](02-srs.md) | v1.0 approved 2026-12-16 |
 | 3 Design | ✅ Done | [03-design.md](03-design.md) | v1.0 approved 2026-12-16; ADR-0001–0009 accepted; contracts 1.0.0 |
-| 4 TDD | 🟡 In progress | 04-test-plan.md | |
-| 5 Implementation | ⬜ Not started | | |
+| 4 TDD | ✅ Done | [04-test-plan.md](04-test-plan.md) | v1.0; slices S1–S9; red proof for S1 |
+| 5 Implementation | 🟡 In progress | branch `feature/kmp-core-engine` | S1 engine first |
 | 6 Testing | ⬜ Not started | 06-test-report.md | |
 | 7 Deployment & Maintenance | ⬜ Not started | 07-release.md | |
 
@@ -46,7 +46,9 @@
 - ✅ G3.11 Every FR/NFR maps to a design element (99 of 99). Proof: [traceability](evidence/3-design/traceability-design.md)
 - ✅ G3.12 Contracts check output (all valid fixtures pass, all invalid fail). Proof: [contracts check](evidence/3-design/contracts-check-20261216-171356.md)
 ### G4 TDD
-- ❌ G4.1–G4.3 Not started
+- ✅ G4.1 Test plan traces every FR/NFR/edge case to ≥1 test at the owning layer, plus bridge contract tests (133 TCs, 99 requirements, 12 edge cases). Proof: [test traceability](evidence/4-tdd/traceability-tests.md)
+- ✅ G4.2 Failing tests committed for the first slice (S1 engine, 40 tests). Proof: [red S1](evidence/4-tdd/red-s1-engine-20261216-171947.md)
+- ✅ G4.3 Fakes for ports and third-party SDKs defined. Proof: [fakes](evidence/4-tdd/fakes-defined.md)
 ### G5 Implementation
 - ❌ G5.1–G5.5 Not started
 ### G6 Testing
@@ -83,3 +85,4 @@
 - 2026-12-16 Design v0.2: sections 3–11 drafted on `docs/kmp-core-design` (proposals for the owner: Dialog container (Q-6), C# backend in the Editor (Q-5), no EDM4U thanks to the pre-shrunk AAR (Q-8), ObjC++ iOS shell for Unity, 5 MB image cap, optional backend fields on events).
 - 2026-12-16 Spike criteria confirmed; JDK 17 via Homebrew; downloads allowed except AppLovin MAX (criterion 7 not measured for now). Spike time box 2026-12-16 to 2026-12-30.
 - 2026-12-16 G3 closed: KMP go with B1 (ADR-0002, risks #1, #4, #5, #7 carried to Phase 6), design v1.0 and ADR-0001–0009 approved by Ahmad Bilal; contracts 1.0.0. Owner scope for the rest of the cycle: through Phase 5 plus emulator/simulator QA; device items and publishing stay open. Phase 4 started.
+- 2026-12-16 G4 closed: test plan v1.0 (133 test cases), red proof for slice S1. Phase 5 started on `feature/kmp-core-engine` (stacked on `docs/kmp-core-design`).
