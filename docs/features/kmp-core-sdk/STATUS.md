@@ -1,5 +1,5 @@
 # KMP core for the GDPromo SDK — Status
-**Current phase:** 5. Implementation   **Last updated:** 2026-12-16
+**Current phase:** 6. Testing (emulator/simulator pass done; device pass open)   **Last updated:** 2026-12-16
 ## Platform profile
 - Approach: kmp-core, all client-side business logic in a layered KMP core (`model → domain → data → sdk`) shared by the Unity plug-in now and the ad SDK / MAX adapters later; server brain decides what shows; native full-screen containers; Unity renders buttons only ([ADR-0001, proposed](adr/0001-layered-kmp-core-thin-dependencies.md)). Confirmed by the spike in Phase 3; fallback: Kotlin + Swift cores on the same fixtures
 - Deliverables now: Unity package `com.gamedistrict.promo` (Android + iOS) on a KMP core with native containers; C# core kept as default until parity
@@ -14,9 +14,9 @@
 | 2 Requirements & Analysis | ✅ Done | [02-srs.md](02-srs.md) | v1.0 approved 2026-12-16 |
 | 3 Design | ✅ Done | [03-design.md](03-design.md) | v1.0 approved 2026-12-16; ADR-0001–0009 accepted; contracts 1.0.0 |
 | 4 TDD | ✅ Done | [04-test-plan.md](04-test-plan.md) | v1.0; slices S1–S9; red proof for S1 |
-| 5 Implementation | 🟡 In progress | branch `feature/kmp-core-engine` | S1 engine first |
-| 6 Testing | ⬜ Not started | 06-test-report.md | |
-| 7 Deployment & Maintenance | ⬜ Not started | 07-release.md | |
+| 5 Implementation | 🟡 Review approval pending | branch `feature/kmp-core-engine` | S1–S7 done; 11 review findings fixed; G5.2 needs the owner |
+| 6 Testing | 🟡 In progress | [06-test-report.md](06-test-report.md) | Emulator + simulator pass; device items open |
+| 7 Deployment & Maintenance | 🟡 Draft only | [07-release.md](07-release.md) | Changelog 0.2.0 drafted; nothing published |
 
 ## Gate items
 ### G1 Planning
@@ -50,11 +50,18 @@
 - ✅ G4.2 Failing tests committed for the first slice (S1 engine, 40 tests). Proof: [red S1](evidence/4-tdd/red-s1-engine-20261216-171947.md)
 - ✅ G4.3 Fakes for ports and third-party SDKs defined. Proof: [fakes](evidence/4-tdd/fakes-defined.md)
 ### G5 Implementation
-- ❌ G5.1–G5.5 Not started
+- ✅ G5.1 All planned tests green: 472 KMP tests, 145 Unity EditMode, 38 server. Proof: [KMP](evidence/5-implementation/green-all-kmp-20261216-183049.md), [Unity](evidence/5-implementation/green-s6-unity-editmode-20261216-181333.md), [server](evidence/5-implementation/green-s7-server-20261216-174130.md), [review fixes](evidence/5-implementation/green-review-fixes-20261216-183157.md)
+- ❌ G5.2 Code review approved. Independent review done, 11 findings fixed with tests ([record](evidence/5-implementation/code-review-20261216.md)). Missing: Ahmad Bilal's approval.
+- ✅ G5.3 Local pre-merge check passed on the final commit. Proof: [pre-merge](evidence/5-implementation/PREMERGE_PROOF)
+- ✅ G5.4 Public API dump updated (`api/`, `native/tools/api_dump.sh`). Proof: [api-dump](evidence/5-implementation/api-dump-20261216-183336.md)
+- ✅ G5.5 No TODOs without ticket. Proof: [todo-scan](evidence/5-implementation/todo-scan-20261216-183303.md)
 ### G6 Testing
-- ❌ G6.1–G6.4 Not started
+- ❌ G6.1 Results for Android and iOS builds of the Unity sample. Done: native host on the emulator ([proof](evidence/6-testing/emulator-android-host-flows-20261216-182626.md)) and the Unity iOS shell on the simulator ([proof](evidence/6-testing/simulator-ios-shell-flows-20261216-182857.md)). Missing: Unity players on devices, oldest OS versions, UAT.
+- ❌ G6.2 NFR budgets met. Android size passes ([proof](evidence/6-testing/size-android-unity6000.3-20261216-182626.md)). iOS unsigned growth is +1.26 MB stripped ([proof](evidence/6-testing/size-ios-unity6000.3-20261216-183218.md)). Missing: iOS App Thinning report (signed archive), profiler, init time, memory.
+- ❌ G6.3 No open blocker/critical bugs. None open after this pass; stays open until the device pass.
+- ❌ G6.4 Traceability matrix complete. Missing: per-requirement results for the device-only rows.
 ### G7 Release
-- ❌ G7.1–G7.7 Not started
+- ❌ G7.1–G7.7 Not started. Draft plan and changelog prepared ([07-release.md](07-release.md), `unity/Packages/com.gamedistrict.promo/CHANGELOG.md`); nothing published.
 
 ## Open questions
 - [x] Oldest Unity version to support — resolved 2026-12-16: 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0)
@@ -86,3 +93,9 @@
 - 2026-12-16 Spike criteria confirmed; JDK 17 via Homebrew; downloads allowed except AppLovin MAX (criterion 7 not measured for now). Spike time box 2026-12-16 to 2026-12-30.
 - 2026-12-16 G3 closed: KMP go with B1 (ADR-0002, risks #1, #4, #5, #7 carried to Phase 6), design v1.0 and ADR-0001–0009 approved by Ahmad Bilal; contracts 1.0.0. Owner scope for the rest of the cycle: through Phase 5 plus emulator/simulator QA; device items and publishing stay open. Phase 4 started.
 - 2026-12-16 G4 closed: test plan v1.0 (133 test cases), red proof for slice S1. Phase 5 started on `feature/kmp-core-engine` (stacked on `docs/kmp-core-design`).
+- 2026-12-16 Owner's go for Phase 5 with risks noted; design proposals and spikes #9/#10 accepted; this run goes through Phase 5 plus emulator/simulator QA, with Phase 7 prepared but not published.
+- 2026-12-16 `backend_next` can only roll back to the C# backend; a stored "kmp" is ignored (ADR-0008 amendment, design §3.3).
+- 2026-12-16 The Unity bridge's `iconTapped` returns whether the tap was accepted; `SetLevel`/`SetVerbose` before `Start` are kept by both native bridges.
+- 2026-12-16 Code review: 11 findings fixed in 419c3b3 with regression tests; `FileStore` writes now return false instead of throwing; `GDPromoCore.canStart` added (API dump updated).
+- 2026-12-16 Android size on Unity 6000.3.6f1: +51.0 KB (minify on) / +54.6 KB (off), inside the 300 KB budget and the 150 KB stretch.
+- 2026-12-16 iOS size on Unity 6000.3.6f1 (unsigned, arm64): +1.81 MB as built, +1.26 MB stripped; App Thinning still to measure on a signed archive.
