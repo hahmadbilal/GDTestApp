@@ -14,7 +14,7 @@
 | 2 Requirements & Analysis | ✅ Done | [02-srs.md](02-srs.md) | v1.0 approved 2026-12-16 |
 | 3 Design | ✅ Done | [03-design.md](03-design.md) | v1.0 approved 2026-12-16; ADR-0001–0009 accepted; contracts 1.0.0 |
 | 4 TDD | ✅ Done | [04-test-plan.md](04-test-plan.md) | v1.0; slices S1–S9; red proof for S1 |
-| 5 Implementation | 🟡 Review approval pending | branch `feature/kmp-core-engine` | S1–S7 done; 11 review findings fixed; G5.2 needs the owner |
+| 5 Implementation | ✅ Done | branch `feature/kmp-core-engine` | S1–S7 done; review approved 2026-12-16; PRs into `feature/kmp-core-sdk` |
 | 6 Testing | 🟡 In progress | [06-test-report.md](06-test-report.md) | Emulator + simulator pass; device items open |
 | 7 Deployment & Maintenance | 🟡 Draft only | [07-release.md](07-release.md) | Changelog 0.2.0 drafted; nothing published |
 
@@ -51,7 +51,7 @@
 - ✅ G4.3 Fakes for ports and third-party SDKs defined. Proof: [fakes](evidence/4-tdd/fakes-defined.md)
 ### G5 Implementation
 - ✅ G5.1 All planned tests green: 472 KMP tests, 145 Unity EditMode, 38 server. Proof: [KMP](evidence/5-implementation/green-all-kmp-20261216-183049.md), [Unity](evidence/5-implementation/green-s6-unity-editmode-20261216-181333.md), [server](evidence/5-implementation/green-s7-server-20261216-174130.md), [review fixes](evidence/5-implementation/green-review-fixes-20261216-183157.md)
-- ❌ G5.2 Code review approved. Independent review done, 11 findings fixed with tests ([record](evidence/5-implementation/code-review-20261216.md)). Missing: Ahmad Bilal's approval.
+- ✅ G5.2 Code review approved by Ahmad Bilal on 2026-12-16; 11 findings fixed with tests ([record](evidence/5-implementation/code-review-20261216.md)). Proof: [sign-off](evidence/5-implementation/signoff-code-review.md)
 - ✅ G5.3 Local pre-merge check passed on the final commit. Proof: [pre-merge](evidence/5-implementation/pre-merge-feature_kmp-core-engine-20261216-183657.md)
 - ✅ G5.4 Public API dump updated (`api/`, `native/tools/api_dump.sh`). Proof: [api-dump](evidence/5-implementation/api-dump-20261216-183336.md)
 - ✅ G5.5 No TODOs without ticket. Proof: [todo-scan](evidence/5-implementation/todo-scan-20261216-183303.md)
@@ -99,3 +99,4 @@
 - 2026-12-16 Code review: 11 findings fixed in 419c3b3 with regression tests; `FileStore` writes now return false instead of throwing; `GDPromoCore.canStart` added (API dump updated).
 - 2026-12-16 Android size on Unity 6000.3.6f1: +51.0 KB (minify on) / +54.6 KB (off), inside the 300 KB budget and the 150 KB stretch.
 - 2026-12-16 iOS size on Unity 6000.3.6f1 (unsigned, arm64): +1.81 MB as built, +1.26 MB stripped; App Thinning still to measure on a signed archive.
+- 2026-12-16 G5 closed: code review approved by Ahmad Bilal. PRs opened into `feature/kmp-core-sdk` (spike, design, engine, stacked).
