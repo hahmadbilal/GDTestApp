@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11+ package visibility for the installed check: only promoted games, never QUERY_ALL_PACKAGES.
+         Spike copy of the C# backend's list; the build-time game list is ADR-0006. -->
+    <queries>
+        <package android:name="com.example.game1" />
+        <package android:name="com.example.game2" />
+        <package android:name="com.example.game3" />
+        <package android:name="com.example.game4" />
+        <package android:name="com.android.vending" />
+    </queries>
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

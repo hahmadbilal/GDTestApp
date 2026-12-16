@@ -1,0 +1,1 @@
+-keep class com.gamedistrict.probe.Probe { public static void run(android.app.Activity); }
