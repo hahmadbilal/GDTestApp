@@ -51,15 +51,32 @@ Branch: `chore/spike-kmp-core` from `feature/kmp-core-sdk`, not merged. (The ski
 - Devices: an Android phone (owner has a Galaxy A57) and an iPhone with a signing team for #5 device archive, #10, #13.
 
 ## Results
-| # | Criterion | Result (median, range) | Pass/Fail | Evidence |
+Status on 2026-12-16, after porting the spike code. **No criterion is marked Pass yet**: several measurements are close stand-ins for the agreed method, and the owner has not reviewed them. "Indicative" = measured another way than the agreed method; the agreed measurement is still owed.
+
+| # | Criterion | Result | Status | Evidence |
 |---|---|---|---|---|
-| — | Not started | | | |
+| 1 | iOS size ≤ 1.5 MB | **1.14 MB** (1,136,136 bytes) added to a minimal arm64 iOS app, stripped and dead-stripped, `smallBinary` on (1.33 MB without it). Spike scope only: no events, images or container UI yet. Stretch 1.0 MB not met. | Indicative | [ios-size-and-min-version-20261216-131056](evidence/ios-size-and-min-version-20261216-131056.md) |
+| 2 | Android size ≤ 300 KB | With R8: **60 KB dex, 42 KB APK** added (kotlin-stdlib included). Without minification (Unity's default): **2.2 MB dex, 683 KB APK**, nearly all kotlin-stdlib; the core's own classes are 107 KB dex. | Indicative (Java probe app, not the Unity sample with `apkanalyzer`) | [android-size-20261216-131130](evidence/android-size-20261216-131130.md) |
+| 3 | Profile choice | Only B1 (thin) built. B2 not built. | Not run | — |
+| 4 | iOS 12.0 target | Framework `minos 12.0`; links into an app at `-mios-version-min=12.0` with no linker warnings; Swift facade type-checks for `arm64-apple-ios12.0`. Kotlin 2.4's default is iOS 15.0 and is overridden. Only the iOS 27.3 simulator runtime is installed, so loading on iOS 12–26 is **not shown**. | Partial | [ios-size-and-min-version-20261216-131056](evidence/ios-size-and-min-version-20261216-131056.md) |
+| 5 | Unity iOS build | 6000.6.11f1 and 6000.3.6f1: Xcode project generated with the XCFramework and `.mm` bridge, compiles for the simulator; 6000.6 app runs on the simulator and gets live state. **2022.3.62f2 blocked** (below). No signed device archive yet. | Partial | [unity-6000.6-device-runs-20261216-131209](evidence/unity-6000.6-device-runs-20261216-131209.md), [unity-6000.3-builds-20261216-133352](evidence/unity-6000.3-builds-20261216-133352.md), [unity-2022.3-blocked-20261216-131715](evidence/unity-2022.3-blocked-20261216-131715.md) |
+| 6 | Unity Android build | 6000.6.11f1 and 6000.3.6f1: APK builds with the core; 6000.6 APK runs on an arm64 emulator and gets live state. Unity's default build (no R8), not the IL2CPP + R8 build asked for. **2022.3.62f2 blocked.** | Partial | [unity-6000.6-device-runs-20261216-131209](evidence/unity-6000.6-device-runs-20261216-131209.md), [unity-6000.3-builds-20261216-133352](evidence/unity-6000.3-builds-20261216-133352.md), [unity-2022.3-blocked-20261216-131715](evidence/unity-2022.3-blocked-20261216-131715.md) |
+| 7 | MAX dependency conflicts | Not measured: MAX SDK download not allowed. | Not run | — |
+| 8 | Conformance | 146 test runs, 0 failed: the same 47 common tests on JVM, Android unit runner and iOS simulator, plus 5 JVM socket tests. Ports of TC-EM-01–12, error reasons, URL rules, backoff, variant assigner (incl. removed-variant case). FNV-1a golden values not yet cross-checked against the C# code in Unity. | Partial | [tests-all-runtimes-20261216-131009](evidence/tests-all-runtimes-20261216-131009.md) |
+| 9 | Swift API quality | Hand-written facade (`GDPromo`, `GDPromoState`) used by a Swift host that never imports Kotlin names; no `Kotlin*`, `__` or coroutine types in it. Reviewer approval still owed. | Awaiting review | [ios-hosts-on-simulator-20261216-131109](evidence/ios-hosts-on-simulator-20261216-131109.md), `native/ios/GDPromo/GDPromo.swift` |
+| 10 | Crash readability | Not run. | Not run | — |
+| 11 | Non-Unity host | iOS: ObjC and Swift hosts start the core, fetch over NSURLSession from a local server and receive state on the simulator. Android: probe app builds and calls the bridge, not run. Show/close are not built (container is out of this spike's code so far). | Partial | [ios-hosts-on-simulator-20261216-131109](evidence/ios-hosts-on-simulator-20261216-131109.md) |
+| 12–15 | Shoulds | Not run. | Not run | — |
 
 ### Progress log
 | Date | Slice | Result | Evidence |
 |---|---|---|---|
 | 2026-12-16 | Gradle build (`:model`, `:domain`), Kotlin 2.4.0, AGP 8.12.3, Gradle 8.14.3, JDK 17; package-name rule, FNV-1a variant pick | 5 tests pass on JVM and iOS simulator; release AARs build | [tests-domain-jvm-ios-20261216-122435.md](evidence/tests-domain-jvm-ios-20261216-122435.md) |
 | 2026-12-16 | `:data` with strict common JSON reader, answer-to-DTO mapping, sanitizer port | 26 tests (ports of TC-EM-01–TC-EM-12 incl. TC-EM-08, TC-EM-10, plus JSON reader cases) pass on JVM, Android unit runner (host JVM) and iOS simulator | [tests-parser-jvm-android-ios-20261216-123019.md](evidence/tests-parser-jvm-android-ios-20261216-123019.md) |
+| 2026-12-16 | Domain rules (server URL, backoff, error reasons, variant assigner), JSON writer, platform ports in `:domain` with Android/iOS/JVM actuals (HttpURLConnection, NSURLSession, SharedPreferences, NSUserDefaults, main-thread queues, installed-app checks), engine and `:sdk` facade | 146 test runs pass on three runtimes | [tests-all-runtimes-20261216-131009](evidence/tests-all-runtimes-20261216-131009.md) |
+| 2026-12-16 | iOS: static XCFramework `GDPromoCore` (ObjC names `GDPCore`, `GDPListener`, `GDPIos`), Swift facade, ObjC and Swift hosts | Size and min-iOS measured; both hosts run on the simulator against a local server | [ios-size-and-min-version-20261216-131056](evidence/ios-size-and-min-version-20261216-131056.md), [ios-hosts-on-simulator-20261216-131109](evidence/ios-hosts-on-simulator-20261216-131109.md) |
+| 2026-12-16 | Android: merged Unity AAR (4 layers, stdlib not bundled), R8 size probe, d8 check | Sizes measured; d8 reads the core's metadata with 0 warnings | [android-size-20261216-131130](evidence/android-size-20261216-131130.md) |
+| 2026-12-16 | Unity: C# `KmpCore` behind `GDPROMO_KMP`, `UnityBridge` (Android), `GDPromoCoreBridge.mm` (iOS, stubs when not staged), Gradle stdlib post-processor, build scripts | 6000.6: builds and runs on Android emulator and iOS simulator; 6000.3: builds both; 2022.3: blocked | [unity-6000.6-device-runs-20261216-131209](evidence/unity-6000.6-device-runs-20261216-131209.md), [unity-6000.3-builds-20261216-133352](evidence/unity-6000.3-builds-20261216-133352.md), [unity-2022.3-blocked-20261216-131715](evidence/unity-2022.3-blocked-20261216-131715.md) |
 
 ### Findings so far (inputs to ADR-0002, not results of a criterion)
 - **JSON approach changed from ADR-0001's proposal.** Platform parsers (`org.json`, `NSJSONSerialization`) were replaced by a ~200-line strict JSON reader in common Kotlin: no dependencies, identical behavior on every platform (removes edge case X-6), and testable on plain JVM where `org.json` is not available. Its size is part of criteria 1 and 2.
@@ -68,6 +85,16 @@ Branch: `chore/spike-kmp-core` from `feature/kmp-core-sdk`, not merged. (The ski
 - **Android tests so far run on the host JVM** (Android unit-test runner), not on a device. Device runs come with the Android shell.
 - **Toolchain warnings:** Kotlin 2.4.0 asks for Gradle ≥ 8.14.4; AGP 8.12.3 is tested up to compileSdk 36 while only platform 37 is installed. iOS x64 tests cannot run on this Apple Silicon Mac.
 - **One unexplained failure:** the first combined build on 2026-12-16 failed without a captured reason; every run since, including forced reruns, passed.
+- **Kotlin 2.4 metadata is unreadable for D8/R8 up to build-tools 36** (they read up to 2.2) and for AGP 8.12's lint. Fixed by building with Kotlin 2.4 but `languageVersion`/`apiVersion` 2.2 and `coreLibrariesVersion` 2.2.21: 0 d8 warnings after. Unity's bundled R8 versions still need checking in an R8 build (criterion 6).
+- **kotlin-stdlib must be a Gradle dependency, not a jar.** Unity 6 already gets kotlin-stdlib 1.7.10 through `androidx.core:1.9.0`; a bundled jar fails with duplicate classes. `Editor/KmpGradleDependency.cs` adds `kotlin-stdlib:2.2.21` to `unityLibrary` only when the core AAR is staged; Gradle then resolves one version. EDM4U is the long-term route (ADR-0007).
+- **Android namespace clash:** the C# backend's `gdpromo.aar` uses namespace `com.gamedistrict.promo`; the core now uses `com.gamedistrict.promo.core` (Kotlin packages unchanged).
+- **Unminified Android cost is the real size risk.** Unity release builds do not run R8 by default: 683 KB APK added, over the 300 KB budget, almost all kotlin-stdlib. Under budget only if the game minifies, or if it already ships kotlin-stdlib (as Unity 6 games do via androidx), in which case the marginal cost is roughly the core's own 107 KB dex. Input for ADR-0002.
+- **Unity 2022.3.62f2 cannot run on this Mac:** its Package Manager server is x86_64 and Rosetta is not installed; the editor hangs at start. Installing Rosetta (`softwareupdate --install-rosetta`) needs the owner's OK.
+- **Kotlin/Native's default minimum iOS is 15.0** in Kotlin 2.4; overridden to 12.0 with `-Xoverride-konan-properties`. Whether the runtime really loads on iOS 12–14 needs a device or an older simulator runtime.
+- **ObjC names:** without `@ObjCName(exact = true)` every class gets the `GDPromoCore` prefix (`GDPromoCoreGDPromoCore`); the header still carries Kotlin's base types (`KotlinBase`, `KotlinNumber`…), which the Swift facade hides.
+- **Engine scope is minimal:** fetch, parse, sanitize, variant, item choice, refresh, backoff, watchdog and the 7-day cached answer (FR-61). Permanent 4xx waits the 900 s maximum (C# behavior not checked). Events, images, the full-screen container and store launch are not ported.
+- **Bridge sends state twice at start** on Unity (the bridge publishes once after start and the listener may already have published the cached state). Harmless for C#, to tidy in the real bridge.
+- **One flaky Unity start:** the first 6000.3 batch run exited at once without a log; the rerun passed.
 
 ## Decision
 Pending · Decision record: [ADR-0002 KMP core go/no-go](../../features/kmp-core-sdk/adr/0002-kmp-core-go-no-go.md) (to be written with the results)
