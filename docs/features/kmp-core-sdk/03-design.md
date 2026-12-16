@@ -1,11 +1,11 @@
 # KMP core for the GDPromo SDK — Technical Design
-**Version:** 0.2 · **Date:** 2026-12-16 · **Traces to:** [02-srs.md](02-srs.md) v1.0 · **Status:** Draft for review (sections 3–11 written; traceability §14, ADRs 0003–0009 and sign-off pending; ADR-0002 decision pending) · **Reviewers:** Ahmad Bilal
+**Version:** 1.0 · **Date:** 2026-12-16 · **Traces to:** [02-srs.md](02-srs.md) v1.0 · **Status:** Approved ([sign-off](evidence/3-design/signoff-design.md)) · **Reviewers:** Ahmad Bilal
 
 ## 1. Overview
-All client-side logic of GDPromo moves into a layered Kotlin Multiplatform core (`model → domain → data → sdk`). Native shells on Android and iOS render the full-screen promo, open the store and check installed games; the Unity package keeps its C# API, a bridge, a main-thread dispatcher and the uGUI icon. The C# core stays as a selectable backend until parity. The approach is decided by the [KMP spike](../../spikes/2026-12-kmp-core/spike.md) (ADR-0002); if it is a no-go, the same layout is kept with a Kotlin core on Android and a Swift core on iOS.
+All client-side logic of GDPromo moves into a layered Kotlin Multiplatform core (`model → domain → data → sdk`). Native shells on Android and iOS render the full-screen promo, open the store and check installed games; the Unity package keeps its C# API, a bridge, a main-thread dispatcher and the uGUI icon. The C# core stays as a selectable backend until parity. The approach was confirmed by the [KMP spike](../../spikes/2026-12-kmp-core/spike.md) (ADR-0002: go with B1).
 
 ## 2. Architecture approach & layer placement
-Approach: **kmp-core**, pending spike go/no-go ([ADR-0001](adr/0001-layered-kmp-core-thin-dependencies.md) proposed, ADR-0002 to record the decision).
+Approach: **kmp-core**, B1 thin profile ([ADR-0001](adr/0001-layered-kmp-core-thin-dependencies.md), [ADR-0002](adr/0002-kmp-core-go-no-go.md), both accepted).
 
 | Component | Owner layer | Notes / SRS |
 |---|---|---|
@@ -17,7 +17,7 @@ Approach: **kmp-core**, pending spike go/no-go ([ADR-0001](adr/0001-layered-kmp-
 | Full-screen container | Kotlin/Android View or Activity (ADR-0003), Swift/UIKit | FR-38–FR-47 |
 | Creative decoding | Native (`BitmapFactory`, `UIImage`) | FR-41, FR-63 |
 | Networking (promo, events, images) | Kotlin `:data` with platform actuals (`HttpURLConnection`, `NSURLSession`) | FR-10–FR-16, FR-63 |
-| JSON parsing | Platform parsers via actuals, mapping in common code | FR-20–FR-28 |
+| JSON parsing | Strict common JSON reader in `:data` (ADR-0001 amendment) | FR-20–FR-28 |
 | Config sanitize, eligibility, selection | Kotlin `:domain` | FR-20–FR-37 |
 | Session, A/B, caps, hold-out | Kotlin `:domain` | FR-47, FR-55–FR-58, FR-82 |
 | Kill switch, settings application | Kotlin `:domain` | FR-48, FR-49 |
@@ -47,9 +47,8 @@ flowchart LR
         SHA[Android shell: container, store, installed] --> SDKA
     end
     subgraph iOS["iOS"]
-        UBI[Unity bridge, .mm] --> SW[Swift facade]
-        SW --> SDKI[":sdk in GDPromoCore.xcframework"]
-        SHI[iOS shell: container, store sheet, canOpenURL] --> SW
+        UBI[Unity bridge + iOS shell, ObjC++: container, store sheet, canOpenURL] --> SDKI[":sdk in GDPromoCore.xcframework"]
+        SW[Swift facade, native iOS hosts later] --> SDKI
     end
     subgraph Core["KMP core (same code on both)"]
         SDKA --- DOM[":domain rules and engine"]
@@ -238,7 +237,7 @@ void GDPromoCore_Stop(void);
 
 ```json
 // options (C# → native, in start)
-{ "v": 1, "host": "unity", "verbose": false,
+{ "v": 1, "type": "options", "host": "unity", "verbose": false,
   "player": "6f1c…", "experiment_id": "icon_position_test", "variant": "left",
   "legacy_events_path": "/data/…/files/gdpromo/events.json",
   "promoted_games": [ { "package": "com.example.game2", "ios_scheme": "gdgame2" } ] }
@@ -549,7 +548,7 @@ C. Right-to-left locale (FR-38)             D. iOS store sheet (FR-52)
 | NFR | Budget | How design meets it |
 |---|---|---|
 | NFR-01 | iOS ≤ 1.5 MB | Thin profile, one static framework, only `:sdk` exported (spike #1) |
-| NFR-02 | Android ≤ 300 KB | `kotlin-stdlib` only, R8 consumer rules (spike #2) |
+| NFR-02 | Android ≤ 300 KB | Pre-shrunk AAR with the needed stdlib parts renamed in (ADR-0007); measured +29–32 KB (spike #2) |
 | NFR-03 | ≤ 1 ms avg, ≤ 4 ms worst frame | Core on its own thread; main thread only marshals state (spike #14) |
 | NFR-04 | Init ≤ C# + 10 % | Lazy start, cached answer read off main thread (spike #13) |
 | NFR-05 | ≤ 2 × creative + 5 MB | Decode sampled to screen size, release on close |
@@ -557,18 +556,18 @@ C. Right-to-left locale (FR-38)             D. iOS store sheet (FR-52)
 ## 13. Alternatives & ADRs
 | ADR | Decision | Status |
 |---|---|---|
-| [0001](adr/0001-layered-kmp-core-thin-dependencies.md) | Layered KMP core, thin dependency set | Proposed |
-| [0002](adr/0002-kmp-core-go-no-go.md) | KMP core go/no-go (spike result), thin vs library profile | Proposed, decision pending |
-| 0003 | Android full-screen container: Activity vs overlay View | To write after spike #12 |
-| 0004 | Unity Editor behavior: replayed core messages vs desktop core | To write |
-| 0005 | Bridge protocol (typed calls + JSON callbacks) and threading | To write |
-| 0006 | Build-time promotable-games list and manifest/plist generation | To write |
-| 0007 | Dependency resolution for games (EDM4U or bundled local Maven repo) | To write |
-| 0008 | Backend selection, remote rollback and legacy-state import | To write |
-| 0009 | Unity iOS shell in Objective-C++ (no Swift runtime on iOS 12.0); Swift facade for native hosts only | To write (§3.4) |
+| [0001](adr/0001-layered-kmp-core-thin-dependencies.md) | Layered KMP core, thin dependency set (with amendments) | Accepted |
+| [0002](adr/0002-kmp-core-go-no-go.md) | KMP core go with B1; open criteria #1, #4, #5, #7 carried as risks | Accepted |
+| [0003](adr/0003-android-container-dialog.md) | Android container: full-screen Dialog on the current Activity | Accepted (audio on focus loss checked on device) |
+| [0004](adr/0004-editor-uses-csharp-backend.md) | Unity Editor runs the C# backend, replay stub later | Accepted |
+| [0005](adr/0005-bridge-protocol-v1.md) | Bridge protocol v1: typed calls + one message channel | Accepted |
+| [0006](adr/0006-build-time-promoted-games.md) | Build-time promoted-games list generates manifests and Info.plist | Accepted |
+| [0007](adr/0007-no-edm4u.md) | No EDM4U: pre-shrunk AAR with no dependencies | Accepted |
+| [0008](adr/0008-backend-selection-rollback-import.md) | Backend selection, remote rollback, legacy import | Accepted |
+| [0009](adr/0009-unity-ios-shell-objc.md) | Unity iOS shell in Objective-C++; Swift facade for native hosts | Accepted |
 
 ## 14. Traceability
-Pending: every FR/NFR → design element, saved as `evidence/3-design/traceability-design.md`.
+Every FR/NFR → design element: [traceability-design.md](evidence/3-design/traceability-design.md).
 
 ## 15. Rollout & migration
 C# backend default; KMP backend opt-in per game; pilot; flip default; remote rollback flag (FR-73, FR-74). Detail pending.
