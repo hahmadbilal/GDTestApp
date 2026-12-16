@@ -81,3 +81,4 @@
 - 2026-12-16 G2 closed: SRS v1.0 approved by Ahmad Bilal with FR-36–FR-39 added. Phase 3 started.
 - 2026-12-16 Phase 3 started: design skeleton and KMP spike plan written. Spike prototype will live on `chore/spike-kmp-core` (the push hook does not allow `spike/` branches).
 - 2026-12-16 Spike criteria confirmed; JDK 17 via Homebrew; downloads allowed except AppLovin MAX (criterion 7 not measured for now). Spike time box 2026-12-16 to 2026-12-30.
+- 2026-12-16 Branching (owner decision): `feature/kmp-core-sdk` is the integration branch for this feature. Every branch for this feature (spike, slices, fixes) is cut from it and merges back into it by PR; `feature/kmp-core-sdk` merges into `main` once at release. This overrides the git-workflow default of short-lived branches off `main`. The spike branch `chore/spike-kmp-core` also merges into it, so its prototype is kept rather than thrown away.
