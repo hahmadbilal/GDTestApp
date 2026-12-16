@@ -7,6 +7,7 @@ internal class JsonWriter {
     private val hasValue = ArrayList<Boolean>()
 
     fun beginObject() = apply { separate(); sb.append('{'); hasValue += false }
+    fun beginObject(name: String) = apply { key(name); sb.append('{'); hasValue += false }
     fun endObject() = apply { sb.append('}'); hasValue.removeAt(hasValue.lastIndex) }
     fun beginArray(name: String) = apply { key(name); sb.append('['); hasValue += false }
     fun endArray() = apply { sb.append(']'); hasValue.removeAt(hasValue.lastIndex) }
@@ -46,5 +47,10 @@ object PromoRequestBody {
             .beginArray("installed").also { w -> installed.forEach { w.element(it) } }.endArray()
             .field("level", level.toLong())
             .field("sdk_version", sdkVersion).field("platform", platform).field("host", host)
+            // SRS FR-80: what this client can render; one format and one creative type today.
+            .beginObject("capabilities")
+            .beginArray("formats").element("icon_fullscreen").endArray()
+            .beginArray("creatives").element("still").endArray()
+            .endObject()
             .endObject().toString()
 }

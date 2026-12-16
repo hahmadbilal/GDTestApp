@@ -51,7 +51,7 @@ class GDPromoCoreTest {
         c.go(url = "https://other.example.com")
         assertEquals("https://other.example.com/v1/promo", http.requests[1].first)
         http.replyOk(answer()) // late answer from the first server
-        assertTrue(rec.lastState.contains("\"icon_visible\":false"), rec.lastState)
+        assertTrue(rec.ofType("state").none { it.contains("\"icon_visible\":true") }, rec.messages.toString())
         http.replyOk(answer())
         assertTrue(rec.lastState.contains("\"icon_visible\":true"), rec.lastState)
     }
@@ -323,12 +323,13 @@ class GDPromoCoreTest {
 
     @Test fun newSessionAfterThirtyMinutesInBackgroundResetsTheCapAndFetches() {
         val c = ready(); c.open(); queue.advance(3_000); c.closeRequested("close"); c.promoDismissed()
-        val before = http.requests.size
-        c.onBackground(); queue.advance(29 * 60_000L); c.onForeground()
-        assertTrue(c.stateJson.contains("\"icon_visible\":false"), "same session")
-        assertEquals(before, http.requests.size)
+        c.onBackground(); queue.advance(29 * 60_000L)
+        assertEquals(0, http.pending, "no refresh while in background")
+        c.onForeground()
+        if (http.pending > 0) http.replyOk(answer()) // the refresh that fell due
+        assertTrue(c.stateJson.contains("\"icon_visible\":false"), "same session: cap still reached")
         c.onBackground(); queue.advance(31 * 60_000L); c.onForeground()
-        assertEquals(before + 1, http.requests.size, "new session fetches")
+        assertEquals(1, http.pending, "new session fetches")
         http.replyOk(answer())
         assertTrue(c.stateJson.contains("\"icon_visible\":true"), "cap reset")
     }

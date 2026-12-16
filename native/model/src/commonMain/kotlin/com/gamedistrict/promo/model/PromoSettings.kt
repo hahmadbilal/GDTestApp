@@ -23,7 +23,13 @@ data class PromoSettings(
     val maxFullscreenPerSession: Int,
     val experiment: Experiment?,
     val items: List<PromoItem>,
+    /** Variant the server chose for this player, used when it names an existing variant (SRS FR-32). */
+    val decisionVariant: String? = null,
+    /** Server holds this player out: no promo (SRS FR-82). */
+    val holdout: Boolean = false,
+    /** Server asks the next launch to use the C# backend (SRS FR-74). */
+    val legacyBackend: Boolean = false,
 ) {
     /** `show: true` with `enabled: false` means off (SRS FR-27). */
-    val wantsPromo: Boolean get() = enabled && show && items.isNotEmpty()
+    val wantsPromo: Boolean get() = enabled && show && !holdout && items.isNotEmpty()
 }

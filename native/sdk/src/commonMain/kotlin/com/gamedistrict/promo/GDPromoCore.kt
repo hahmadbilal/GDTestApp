@@ -1,6 +1,6 @@
 package com.gamedistrict.promo
 
-import com.gamedistrict.promo.data.PromoStateJson
+import com.gamedistrict.promo.data.BridgeMessages
 import com.gamedistrict.promo.data.PromotedGamesJson
 import com.gamedistrict.promo.domain.HttpClient
 import com.gamedistrict.promo.domain.InstalledApps
@@ -8,6 +8,7 @@ import com.gamedistrict.promo.domain.KeyValueStore
 import com.gamedistrict.promo.domain.MainQueue
 import com.gamedistrict.promo.domain.ServerUrl
 import com.gamedistrict.promo.domain.StoreLauncher
+import com.gamedistrict.promo.model.PromoState
 import kotlin.native.ObjCName
 import kotlin.random.Random
 
@@ -29,8 +30,8 @@ class GDPromoOptions {
 }
 
 /**
- * Draws the full-screen promo for the host (native container). The core decides when; the host only
- * renders the item in [stateJson] and calls [GDPromoCore.promoClosed] when the player closes it.
+ * The SDK's own native container (Android Dialog, iOS view controller), not game code. The core decides
+ * when to show and dismiss; the container reports back with promoShown / promoShowFailed / promoDismissed.
  */
 @ObjCName("GDPRenderer", exact = true)
 interface GDPromoRenderer {
@@ -39,8 +40,8 @@ interface GDPromoRenderer {
 }
 
 /**
- * The one public entry point of the core. Strings and primitives only, so the iOS header and the
- * Java/Unity surface stay small and stable. Every method must be called on the platform main thread.
+ * The one public entry point of the core (design §3.3). Strings and primitives only. Every method must be
+ * called on the platform main thread, returns at once and never throws (SRS FR-02, FR-03).
  */
 @ObjCName("GDPCore", exact = true)
 class GDPromoCore internal constructor(
@@ -54,46 +55,39 @@ class GDPromoCore internal constructor(
     private val wallClock: () -> Long,
 ) {
     private var engine: PromoEngine? = null
+    private var startedWith: Pair<String, String>? = null
     private var listener: GDPromoListener? = null
     private var renderer: GDPromoRenderer? = null
     private var pendingLevel = 0
     var verboseLogging = false
 
-    /** True between a promo shown by [iconTapped] and [promoClosed]. */
-    var promoShowing = false
-        private set
-
     val level: Int get() = engine?.level ?: pendingLevel
     val playerId: String? get() = engine?.playerId
-    val stateJson: String get() = PromoStateJson.encode(engine?.state ?: com.gamedistrict.promo.model.PromoState.EMPTY)
+    val stateJson: String get() = BridgeMessages.state(engine?.state ?: PromoState.EMPTY)
+    val promoShowing: Boolean get() = engine?.promoShowing ?: false
+    internal val lastError: String? get() = engine?.lastError
+    internal val holdout: Boolean get() = engine?.holdout ?: false
 
-    /** Returns false (and does nothing) for a blank app key or a server URL that is not absolute http(s). */
-    fun start(appKey: String, serverUrl: String, options: GDPromoOptions): Boolean = TODO("S1")
-
-    internal val lastError: String? get() = TODO("S1")
-    internal val holdout: Boolean get() = TODO("S1")
-    fun promoShown(): Unit = TODO("S1")
-    fun promoShowFailed(reason: String): Unit = TODO("S1")
-    fun closeRequested(source: String): Unit = TODO("S1")
-    fun installTapped(): Unit = TODO("S1")
-    fun promoDismissed(): Unit = TODO("S1")
-    fun onForeground(): Unit = TODO("S1")
-    fun onBackground(): Unit = TODO("S1")
-
-    private fun startOld(appKey: String, serverUrl: String, playerId: String?, host: String, promotedGamesJson: String?): Boolean {
-        if (engine != null) return true
+    /**
+     * Starts the core. Returns false (and does nothing) for a blank app key or a server URL that is not
+     * absolute http(s). The same key and URL again do nothing; a new key or URL restarts (SRS FR-05).
+     */
+    fun start(appKey: String, serverUrl: String, options: GDPromoOptions): Boolean = guard(false) {
         val url = ServerUrl.normalize(serverUrl)
-        if (appKey.isBlank() || url == null) { log("start refused: bad app key or server URL"); return false }
-        val config = EngineConfig(appKey.trim(), url, platform, host, ownPackage, PromotedGamesJson.parse(promotedGamesJson))
-        val e = PromoEngine(config, http, store, main, installedApps, wallClock, { Random.nextDouble() }, ::log)
-        e.listener = { listener?.onMessage(PromoStateJson.encode(it)) }
+        val key = appKey.trim()
+        if (key.isEmpty() || url == null) { log("start refused: bad app key or server URL"); return@guard false }
+        if (startedWith == key to url) return@guard true
+        engine?.stop()
+        val config = EngineConfig(key, url, platform, options.host, ownPackage, PromotedGamesJson.parse(options.promotedGamesJson))
+        val e = PromoEngine(config, http, store, main, installedApps, storeLauncher, wallClock, { Random.nextDouble() }, ::log, Output())
         e.setLevel(pendingLevel)
         engine = e
-        e.start(playerId)
-        return true
+        startedWith = key to url
+        e.start(options.playerId, options.experimentId, options.variant)
+        true
     }
 
-    fun setLevel(level: Int) {
+    fun setLevel(level: Int) = guard(Unit) {
         pendingLevel = maxOf(0, level)
         engine?.setLevel(level)
     }
@@ -102,31 +96,52 @@ class GDPromoCore internal constructor(
 
     fun setRenderer(renderer: GDPromoRenderer?) { this.renderer = renderer }
 
-    /**
-     * The player tapped the icon. Shows the promo through the renderer when the icon is visible, an item
-     * is chosen and no promo is already showing; returns whether it did.
-     */
-    fun iconTapped(): Boolean {
-        val state = engine?.state ?: return false
-        val r = renderer
-        if (promoShowing || !state.iconVisible || state.item == null || r == null) {
-            log("icon tap ignored: showing=$promoShowing visible=${state.iconVisible} renderer=${r != null}")
-            return false
-        }
-        promoShowing = true
-        r.showPromo(PromoStateJson.encode(state))
-        return true
-    }
+    /** The player tapped the icon. Returns whether the renderer was asked to show the promo (SRS FR-34). */
+    fun iconTapped(): Boolean = guard(false) { engine?.iconTapped() ?: false }
 
-    /** The host closed the promo. */
-    fun promoClosed() { promoShowing = false }
+    /** Container: the promo is on screen. Raises `opened` once (SRS FR-07). */
+    fun promoShown() = guard(Unit) { engine?.promoShown() }
 
-    fun stop() { engine?.stop(); engine = null; promoShowing = false }
+    /** Container: the promo could not be presented (SRS FR-39). */
+    fun promoShowFailed(reason: String) = guard(Unit) { engine?.promoShowFailed(reason) }
+
+    /** Container: Close or back was pressed (`close`, `back`). Ignored during the countdown (SRS FR-43). */
+    fun closeRequested(source: String) = guard(Unit) { engine?.closeRequested(source) }
+
+    /** Container: Install was pressed (SRS FR-50). */
+    fun installTapped() = guard(Unit) { engine?.installTapped() }
+
+    /** Container: the promo is gone, whatever the cause. Raises `closed` once (SRS FR-07). */
+    fun promoDismissed() = guard(Unit) { engine?.promoDismissed() }
+
+    /** Shell: the app went to background (SRS FR-45, FR-55). */
+    fun onBackground() = guard(Unit) { engine?.onBackground() }
+
+    /** Shell: the app came back to foreground (SRS FR-55). */
+    fun onForeground() = guard(Unit) { engine?.onForeground() }
+
+    fun stop() = guard(Unit) { engine?.stop(); engine = null; startedWith = null }
+
+    private inline fun <T> guard(fallback: T, block: () -> T): T =
+        try { block() } catch (e: Throwable) { log("internal error: ${e::class.simpleName}: ${e.message}"); fallback }
 
     private fun log(message: String) { if (verboseLogging) println("[GDPromo] $message") }
 
+    private inner class Output : EngineOutput {
+        override fun message(json: String) {
+            try { listener?.onMessage(json) } catch (e: Throwable) { log("listener threw: ${e::class.simpleName}") }
+        }
+        override fun showPromo(promoJson: String): Boolean {
+            val r = renderer ?: return false
+            try { r.showPromo(promoJson) } catch (e: Throwable) { log("renderer threw: ${e::class.simpleName}"); return false }
+            return true
+        }
+        override fun dismissPromo(reason: String) {
+            try { renderer?.dismissPromo(reason) } catch (e: Throwable) { log("renderer threw: ${e::class.simpleName}") }
+        }
+    }
+
     companion object {
         const val VERSION = PromoEngine.VERSION
-        internal const val WATCHDOG_MS = PromoEngine.WATCHDOG_MS
     }
 }
