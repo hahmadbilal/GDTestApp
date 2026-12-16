@@ -4,6 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 X=../sdk/build/XCFrameworks/release/GDPromoCore.xcframework/ios-arm64_x86_64-simulator
+[ -d "$X" ] || (cd .. && ./gradlew --offline -q :sdk:assembleGDPromoCoreReleaseXCFramework) # a clean checkout has none yet
 PLUGIN=../../unity/Packages/com.gamedistrict.promo/Plugins/iOS
 OUT="${1:-build}"; APP="$OUT/GDPromoShellHost.app"; rm -rf "$APP"; mkdir -p "$APP"
 # The plug-in sources at the Unity 2022.3 minimum (iOS 12.0) with warnings as errors; the Xcode 27 SDK's

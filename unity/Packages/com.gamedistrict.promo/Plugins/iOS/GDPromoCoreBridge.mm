@@ -17,9 +17,9 @@ static const char* GDPCopy(NSString* value)
     return out;
 }
 
+#if __has_include(<GDPromoCore/GDPromoCore.h>)
 static NSString* GDPString(const char* value) { return value ? @(value) : @""; }
 
-#if __has_include(<GDPromoCore/GDPromoCore.h>)
 #import "GDPromoShell.h"
 
 @interface GDPromoCoreUnityListener : NSObject <GDPListener>
