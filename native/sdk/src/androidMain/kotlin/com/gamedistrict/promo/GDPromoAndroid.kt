@@ -43,7 +43,7 @@ object GDPromoAndroid {
 object UnityBridge {
     private const val TAG = "GDPromo"
     private val main = Handler(Looper.getMainLooper())
-    private var core: GDPromoCore? = null
+    @Volatile private var core: GDPromoCore? = null
     private var callbackObject = ""
     @Volatile private var lastState: String = ""
 
@@ -68,8 +68,15 @@ object UnityBridge {
 
     @JvmStatic fun setVerbose(verbose: Boolean) { main.post { core?.verboseLogging = verbose } }
 
-    /** The result comes back as an `opened` message (or none when nothing can be shown). */
-    @JvmStatic fun iconTapped() { main.post { core?.iconTapped() } }
+    /**
+     * True when the tap was accepted (core running, icon shown in the last state). Whether the promo
+     * opens comes back as an `opened` message; the tap itself runs on the main thread.
+     */
+    @JvmStatic fun iconTapped(): Boolean {
+        val accepted = core != null && lastState.contains("\"icon_visible\":true")
+        if (accepted) main.post { core?.iconTapped() }
+        return accepted
+    }
 
     /** The last `state` message; safe from any thread. */
     @JvmStatic fun stateJson(): String = lastState
