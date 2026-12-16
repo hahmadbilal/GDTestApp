@@ -32,7 +32,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.gamedistrict.promo"
+    namespace = "com.gamedistrict.promo.core" // the C# backend's gdpromo.aar owns com.gamedistrict.promo
     compileSdk = 37
     defaultConfig { minSdk = 25; consumerProguardFiles("consumer-rules.pro") }
     compileOptions {

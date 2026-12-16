@@ -33,3 +33,9 @@ server/events.log
 .claude/settings.local.json
 .claude/git-identity.local.conf
 .claude/proofs/
+
+# Spike: KMP core binaries staged into the Unity package by native/tools/unity/stage_kmp.sh
+unity/Packages/com.gamedistrict.promo/Plugins/Android/KmpCore/
+unity/Packages/com.gamedistrict.promo/Plugins/Android/KmpCore.meta
+unity/Packages/com.gamedistrict.promo/Plugins/iOS/KmpCore/
+unity/Packages/com.gamedistrict.promo/Plugins/iOS/KmpCore.meta
