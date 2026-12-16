@@ -97,9 +97,11 @@ class GDPromoCore internal constructor(
         true
     }
 
-    fun setLevel(level: Int) = guard(Unit) {
-        pendingLevel = maxOf(0, level)
-        engine?.setLevel(level)
+    fun setLevel(level: Int) {
+        guard(Unit) {
+            pendingLevel = maxOf(0, level)
+            engine?.setLevel(level)
+        }
     }
 
     fun setListener(listener: GDPromoListener?) { this.listener = listener }
@@ -110,27 +112,27 @@ class GDPromoCore internal constructor(
     fun iconTapped(): Boolean = guard(false) { engine?.iconTapped() ?: false }
 
     /** Container: the promo is on screen. Raises `opened` once (SRS FR-07). */
-    fun promoShown() = guard(Unit) { engine?.promoShown() }
+    fun promoShown() { guard(Unit) { engine?.promoShown() } }
 
     /** Container: the promo could not be presented (SRS FR-39). */
-    fun promoShowFailed(reason: String) = guard(Unit) { engine?.promoShowFailed(reason) }
+    fun promoShowFailed(reason: String) { guard(Unit) { engine?.promoShowFailed(reason) } }
 
     /** Container: Close or back was pressed (`close`, `back`). Ignored during the countdown (SRS FR-43). */
-    fun closeRequested(source: String) = guard(Unit) { engine?.closeRequested(source) }
+    fun closeRequested(source: String) { guard(Unit) { engine?.closeRequested(source) } }
 
     /** Container: Install was pressed (SRS FR-50). */
-    fun installTapped() = guard(Unit) { engine?.installTapped() }
+    fun installTapped() { guard(Unit) { engine?.installTapped() } }
 
     /** Container: the promo is gone, whatever the cause. Raises `closed` once (SRS FR-07). */
-    fun promoDismissed() = guard(Unit) { engine?.promoDismissed() }
+    fun promoDismissed() { guard(Unit) { engine?.promoDismissed() } }
 
     /** Shell: the app went to background (SRS FR-45, FR-55). */
-    fun onBackground() = guard(Unit) { engine?.onBackground() }
+    fun onBackground() { guard(Unit) { engine?.onBackground() } }
 
     /** Shell: the app came back to foreground (SRS FR-55). */
-    fun onForeground() = guard(Unit) { engine?.onForeground() }
+    fun onForeground() { guard(Unit) { engine?.onForeground() } }
 
-    fun stop() = guard(Unit) { engine?.stop(); engine = null; startedWith = null }
+    fun stop() { guard(Unit) { engine?.stop(); engine = null; startedWith = null } }
 
     private inline fun <T> guard(fallback: T, block: () -> T): T =
         try { block() } catch (e: Throwable) { log("internal error: ${e::class.simpleName}: ${e.message}"); fallback }

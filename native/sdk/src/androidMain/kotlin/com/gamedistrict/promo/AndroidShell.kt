@@ -149,7 +149,7 @@ internal class PromoContainer(private val core: GDPromoCore) : GDPromoRenderer {
         }
     }
 
-    private fun fail(reason: String) { core.promoShowFailed(reason) }
+    private fun fail(reason: String) = core.promoShowFailed(reason)
 
     override fun dismissPromo(reason: String) {
         val d = dialog

@@ -46,6 +46,8 @@ object UnityBridge {
     @Volatile private var core: GDPromoCore? = null
     private var callbackObject = ""
     @Volatile private var lastState: String = ""
+    private var level = 0 // kept when C# sets the level before start
+    private var verbose = false
 
     /** Returns false at once only for a bad options message; the server check happens on the main thread. */
     @JvmStatic
@@ -55,18 +57,19 @@ object UnityBridge {
             this.callbackObject = callbackObject
             val c = core ?: GDPromoAndroid.create(activity).also { created ->
                 created.setListener { publish(it) }
+                created.setLevel(level)
                 core = created
             }
-            c.verboseLogging = parsed.verbose
+            c.verboseLogging = parsed.verbose || verbose
             if (!c.start(appKey, serverUrl, parsed.options)) Log.w(TAG, "start refused: check app key and server URL")
             else publish(c.stateJson)
         }
         return true
     }
 
-    @JvmStatic fun setLevel(level: Int) { main.post { core?.setLevel(level) } }
+    @JvmStatic fun setLevel(level: Int) { main.post { this.level = level; core?.setLevel(level) } }
 
-    @JvmStatic fun setVerbose(verbose: Boolean) { main.post { core?.verboseLogging = verbose } }
+    @JvmStatic fun setVerbose(verbose: Boolean) { main.post { this.verbose = verbose; core?.verboseLogging = verbose } }
 
     /**
      * True when the tap was accepted (core running, icon shown in the last state). Whether the promo

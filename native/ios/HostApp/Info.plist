@@ -23,5 +23,6 @@
         </dict>
     </dict>
     <key>LSApplicationQueriesSchemes</key><array><string>gdgame1</string><string>gdgame2</string><string>gdgame3</string><string>gdgame4</string></array>
+    <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>
 </plist>
