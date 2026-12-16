@@ -17,6 +17,15 @@ interface GDPromoListener {
 }
 
 /**
+ * Draws the full-screen promo for the host (native container). The core decides when; the host only
+ * renders the item in [stateJson] and calls [GDPromoCore.promoClosed] when the player closes it.
+ */
+@ObjCName("GDPRenderer", exact = true)
+interface GDPromoRenderer {
+    fun showPromo(stateJson: String)
+}
+
+/**
  * The one public entry point of the core. Strings and primitives only, so the iOS header and the
  * Java/Unity surface stay small and stable. Every method must be called on the platform main thread.
  */
@@ -32,8 +41,13 @@ class GDPromoCore internal constructor(
 ) {
     private var engine: PromoEngine? = null
     private var listener: GDPromoListener? = null
+    private var renderer: GDPromoRenderer? = null
     private var pendingLevel = 0
     var verboseLogging = false
+
+    /** True between a promo shown by [iconTapped] and [promoClosed]. */
+    var promoShowing = false
+        private set
 
     val level: Int get() = engine?.level ?: pendingLevel
     val playerId: String? get() = engine?.playerId
@@ -60,7 +74,28 @@ class GDPromoCore internal constructor(
 
     fun setListener(listener: GDPromoListener?) { this.listener = listener }
 
-    fun stop() { engine?.stop(); engine = null }
+    fun setRenderer(renderer: GDPromoRenderer?) { this.renderer = renderer }
+
+    /**
+     * The player tapped the icon. Shows the promo through the renderer when the icon is visible, an item
+     * is chosen and no promo is already showing; returns whether it did.
+     */
+    fun iconTapped(): Boolean {
+        val state = engine?.state ?: return false
+        val r = renderer
+        if (promoShowing || !state.iconVisible || state.item == null || r == null) {
+            log("icon tap ignored: showing=$promoShowing visible=${state.iconVisible} renderer=${r != null}")
+            return false
+        }
+        promoShowing = true
+        r.showPromo(PromoStateJson.encode(state))
+        return true
+    }
+
+    /** The host closed the promo. */
+    fun promoClosed() { promoShowing = false }
+
+    fun stop() { engine?.stop(); engine = null; promoShowing = false }
 
     private fun log(message: String) { if (verboseLogging) println("[GDPromo] $message") }
 

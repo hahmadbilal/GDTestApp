@@ -192,4 +192,36 @@ class PromoEngineTest {
         assertEquals("control", store.values[VariantAssigner.VARIANT_KEY])
         assertNotEquals("left", store.values[VariantAssigner.VARIANT_KEY])
     }
+
+    private class RecordingRenderer : GDPromoRenderer {
+        val shown = ArrayList<String>()
+        override fun showPromo(stateJson: String) { shown += stateJson }
+    }
+
+    @Test fun iconTapShowsPromoOnceUntilClosed() {
+        val r = RecordingRenderer()
+        val c = core(); c.setRenderer(r); c.setLevel(3); c.go(); http.replyOk(answer())
+        assertTrue(c.iconTapped())
+        assertTrue(c.promoShowing)
+        assertTrue(r.shown.single().contains("\"store_id\":\"com.example.game1\""))
+        assertFalse(c.iconTapped(), "already showing")
+        c.promoClosed()
+        assertFalse(c.promoShowing)
+        assertTrue(c.iconTapped())
+        assertEquals(2, r.shown.size)
+    }
+
+    @Test fun iconTapIgnoredWithoutVisibleIconOrRenderer() {
+        val r = RecordingRenderer()
+        val c = core(); c.go(); http.replyOk(answer())
+        assertFalse(c.iconTapped(), "no renderer")
+        c.setRenderer(r)
+        assertFalse(c.iconTapped(), "level 0 < icon_after_level 3")
+        c.setLevel(3)
+        assertTrue(c.iconTapped())
+        c.stop()
+        assertFalse(c.promoShowing)
+        assertFalse(c.iconTapped(), "stopped")
+        assertEquals(1, r.shown.size)
+    }
 }
