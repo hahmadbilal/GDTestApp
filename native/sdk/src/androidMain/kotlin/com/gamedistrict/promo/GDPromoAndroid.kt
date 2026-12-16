@@ -2,66 +2,85 @@ package com.gamedistrict.promo
 
 import android.app.Activity
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.gamedistrict.promo.data.AndroidMainQueue
 import com.gamedistrict.promo.data.BitmapProbe
 import com.gamedistrict.promo.data.ExecutorWorkQueue
 import com.gamedistrict.promo.data.JavaFileStore
-import com.gamedistrict.promo.data.UrlConnectionDownloader
 import com.gamedistrict.promo.data.PackageManagerInstalledApps
 import com.gamedistrict.promo.data.SharedPrefsStore
+import com.gamedistrict.promo.data.UrlConnectionDownloader
 import com.gamedistrict.promo.data.UrlConnectionHttp
 import com.gamedistrict.promo.data.currentTimeMillis
 
-/** Android factory for native hosts (and the MAX adapter later). Call on the main thread. */
+/**
+ * Android factory for native hosts (and the MAX adapter later). Call on the main thread.
+ * The core comes with the SDK's own shell attached: full-screen container, Play store launcher and
+ * foreground/background tracking. Hosts only listen for messages and draw the icon.
+ */
 object GDPromoAndroid {
     @JvmStatic
     fun create(context: Context): GDPromoCore {
+        val app = context.applicationContext
         val main = AndroidMainQueue()
-        val files = JavaFileStore(java.io.File(context.applicationContext.filesDir, "gdpromo"))
-        return GDPromoCore("android", context.packageName, UrlConnectionHttp(main), SharedPrefsStore(context), main,
-            PackageManagerInstalledApps(context), { _, done -> done(false) } /* S4: Android store launcher */,
+        val files = JavaFileStore(java.io.File(app.filesDir, "gdpromo"))
+        val core = GDPromoCore("android", app.packageName, UrlConnectionHttp(main), SharedPrefsStore(app), main,
+            PackageManagerInstalledApps(app), PlayStoreLauncher(app),
             ExecutorWorkQueue(main), files, UrlConnectionDownloader(main, files), BitmapProbe(files), ::currentTimeMillis)
+        core.setRenderer(PromoContainer(core))
+        ActivityTracker.attach(app, core, context as? Activity)
+        return core
     }
 }
 
 /**
- * Unity entry point, called by name from C# (AndroidJavaClass). Unity calls arrive on the Unity
- * thread, so each call is posted to the Android main thread where the core lives; state comes back
- * through UnitySendMessage(callbackObject, "OnCoreState", json). [stateJson] is safe from any thread.
+ * Unity entry point (bridge protocol v1, design §3.5; ADR-0005), called by name from C# through
+ * AndroidJavaClass. Calls arrive on the Unity thread and are posted to the Android main thread,
+ * where the core lives. Messages go back as UnitySendMessage(callbackObject, "OnCoreMessage", json).
  */
 object UnityBridge {
-    private val main = AndroidMainQueue()
+    private const val TAG = "GDPromo"
+    private val main = Handler(Looper.getMainLooper())
     private var core: GDPromoCore? = null
     private var callbackObject = ""
+    @Volatile private var lastState: String = ""
 
-    @Volatile @JvmStatic var stateJson: String = ""
-        private set
-
+    /** Returns false at once only for a bad options message; the server check happens on the main thread. */
     @JvmStatic
-    fun start(activity: Activity, appKey: String, serverUrl: String, playerId: String?, gamesJson: String?, callbackObject: String, verbose: Boolean) {
-        val context = activity.applicationContext
+    fun start(activity: Activity, appKey: String, serverUrl: String, optionsJson: String?, callbackObject: String): Boolean {
+        val parsed = BridgeOptions.parse(optionsJson) ?: run { Log.w(TAG, "bridge_version_mismatch: bad options"); return false }
         main.post {
-            if (core != null) return@post
             this.callbackObject = callbackObject
-            val c = GDPromoAndroid.create(context).apply { verboseLogging = verbose }
-            c.setListener { publish(it) }
-            core = c
-            val o = GDPromoOptions().apply { host = "unity"; this.playerId = playerId; promotedGamesJson = gamesJson }
-            if (!c.start(appKey, serverUrl, o)) { core = null; Log.w("GDPromo", "start refused") }
+            val c = core ?: GDPromoAndroid.create(activity).also { created ->
+                created.setListener { publish(it) }
+                core = created
+            }
+            c.verboseLogging = parsed.verbose
+            if (!c.start(appKey, serverUrl, parsed.options)) Log.w(TAG, "start refused: check app key and server URL")
             else publish(c.stateJson)
         }
+        return true
     }
 
-    @JvmStatic fun setLevel(level: Int) = main.post { core?.setLevel(level) }
+    @JvmStatic fun setLevel(level: Int) { main.post { core?.setLevel(level) } }
 
-    @JvmStatic fun stop() = main.post { core?.stop(); core = null }
+    @JvmStatic fun setVerbose(verbose: Boolean) { main.post { core?.verboseLogging = verbose } }
+
+    /** The result comes back as an `opened` message (or none when nothing can be shown). */
+    @JvmStatic fun iconTapped() { main.post { core?.iconTapped() } }
+
+    /** The last `state` message; safe from any thread. */
+    @JvmStatic fun stateJson(): String = lastState
+
+    @JvmStatic fun stop() { main.post { core?.stop() } }
 
     @JvmStatic fun version(): String = GDPromoCore.VERSION
 
     private fun publish(json: String) {
-        stateJson = json
-        sendToUnity(callbackObject, "OnCoreState", json)
+        if (json.contains("\"type\":\"state\"")) lastState = json
+        sendToUnity(callbackObject, "OnCoreMessage", json)
     }
 
     /** Reflection keeps Unity's classes.jar out of the build; it is always present in a Unity player. */
@@ -72,7 +91,7 @@ object UnityBridge {
                 .getMethod("UnitySendMessage", String::class.java, String::class.java, String::class.java)
                 .invoke(null, obj, method, message)
         } catch (e: ReflectiveOperationException) {
-            Log.w("GDPromo", "UnitySendMessage unavailable: ${e.javaClass.simpleName}")
+            Log.w(TAG, "UnitySendMessage unavailable: ${e.javaClass.simpleName}")
         }
     }
 }

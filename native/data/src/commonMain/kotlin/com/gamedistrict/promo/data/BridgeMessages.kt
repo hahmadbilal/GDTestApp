@@ -73,3 +73,29 @@ object JsonCache {
         return Cached(o.long("saved_at_ms", 0), o.str("source") ?: return null, o.str("body") ?: return null)
     }
 }
+
+/** The `options` message C# passes to `start` (design §3.5). Null for another major version or type. */
+object OptionsMessage {
+    class Parsed(
+        val host: String, val verbose: Boolean, val player: String?, val experimentId: String?, val variant: String?,
+        val legacyEventsPath: String?, val promotedGamesJson: String?,
+    )
+
+    fun parse(json: String?): Parsed? {
+        val o = try { json?.let { JsonReader.parse(it, maxDepth = 8) as? JsonValue.Obj } } catch (_: JsonException) { null } ?: return null
+        if (o.long("v", 0) != 1L || o.str("type") != "options") return null
+        val games = o.arr("promoted_games")?.let { list ->
+            val w = JsonWriter().beginArray()
+            for (g in list) {
+                val go = g as? JsonValue.Obj ?: continue
+                val pkg = go.str("package") ?: continue
+                w.beginObject().field("package", pkg)
+                go.str("ios_scheme")?.let { w.field("ios_scheme", it) }
+                w.endObject()
+            }
+            w.endArray().toString()
+        }
+        return Parsed(o.str("host") ?: "unity", o.bool("verbose", false), o.str("player"), o.str("experiment_id"),
+            o.str("variant"), o.str("legacy_events_path"), games)
+    }
+}

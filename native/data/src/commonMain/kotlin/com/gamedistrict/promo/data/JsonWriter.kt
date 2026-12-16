@@ -10,6 +10,7 @@ internal class JsonWriter {
     fun beginObject(name: String) = apply { key(name); sb.append('{'); hasValue += false }
     fun endObject() = apply { sb.append('}'); hasValue.removeAt(hasValue.lastIndex) }
     fun beginArray(name: String) = apply { key(name); sb.append('['); hasValue += false }
+    fun beginArray() = apply { separate(); sb.append('['); hasValue += false }
     fun endArray() = apply { sb.append(']'); hasValue.removeAt(hasValue.lastIndex) }
     fun field(name: String, value: String?) = apply { key(name); if (value == null) sb.append("null") else string(value) }
     fun field(name: String, value: Long) = apply { key(name); sb.append(value) }
