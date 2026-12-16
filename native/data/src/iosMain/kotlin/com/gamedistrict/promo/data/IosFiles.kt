@@ -9,6 +9,7 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.convert
 import platform.CoreFoundation.CFDictionaryGetValue
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFNumberGetValue
@@ -73,13 +74,14 @@ class IosFileStore : FileStore {
 
     override fun appendText(name: String, text: String): Boolean {
         val path = pathOf(name); ensureDir(path)
-        if (!fm.fileExistsAtPath(path)) fm.createFileAtPath(path, null, null)
-        val handle = NSFileHandle.fileHandleForWritingAtPath(path) ?: return false
-        handle.seekToEndOfFile()
-        handle.writeData(text.encodeToByteArray().toData())
-        handle.synchronizeFile()
-        handle.closeFile()
-        return true
+        // POSIX calls report errors by return value; NSFileHandle.writeData raises an NSException instead.
+        val bytes = text.encodeToByteArray()
+        val fd = platform.posix.open(path, platform.posix.O_WRONLY or platform.posix.O_CREAT or platform.posix.O_APPEND, 0x180) // 0600
+        if (fd < 0) return false
+        val written = if (bytes.isEmpty()) 0L else bytes.usePinned { platform.posix.write(fd, it.addressOf(0), bytes.size.convert()) }
+        val ok = written == bytes.size.toLong() && platform.posix.fsync(fd) == 0
+        platform.posix.close(fd)
+        return ok
     }
 
     override fun delete(name: String) { fm.removeItemAtPath(pathOf(name), null) }
@@ -92,7 +94,11 @@ class IosFileStore : FileStore {
 class IosWorkQueue(private val main: MainQueue) : WorkQueue {
     private val queue = dispatch_queue_create("com.gamedistrict.promo.disk", null)
     override fun <T> submit(task: () -> T, onMain: (T) -> Unit) {
-        dispatch_async(queue) { val r = task(); main.post { onMain(r) } }
+        dispatch_async(queue) {
+            // A task never takes the game down; one that fails has no result to deliver.
+            val r = try { task() } catch (_: Throwable) { return@dispatch_async }
+            main.post { onMain(r) }
+        }
     }
 }
 

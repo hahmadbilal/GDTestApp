@@ -43,7 +43,7 @@ internal object ActivityTracker : Application.ActivityLifecycleCallbacks {
     private val started = HashSet<Int>()
     private var current: WeakReference<Activity>? = null
     private val cores = ArrayList<WeakReference<GDPromoCore>>()
-    private val destroyListeners = ArrayList<(Activity) -> Unit>()
+    private val destroyListeners = ArrayList<WeakReference<(Activity) -> Unit>>() // weak: a container is never kept alive here
 
     val activity: Activity? get() = current?.get()?.takeIf { !it.isFinishing && !isDestroyed(it) }
 
@@ -60,7 +60,11 @@ internal object ActivityTracker : Application.ActivityLifecycleCallbacks {
         cores += WeakReference(core)
     }
 
-    fun onDestroyed(listener: (Activity) -> Unit) { destroyListeners += listener }
+    /** The caller keeps [listener] referenced for as long as it wants the calls. */
+    fun onDestroyed(listener: (Activity) -> Unit) {
+        destroyListeners.removeAll { it.get() == null }
+        destroyListeners += WeakReference(listener)
+    }
 
     override fun onActivityStarted(activity: Activity) {
         current = WeakReference(activity)
@@ -77,7 +81,7 @@ internal object ActivityTracker : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityDestroyed(activity: Activity) {
-        destroyListeners.toList().forEach { it(activity) }
+        destroyListeners.mapNotNull { it.get() }.forEach { it(activity) }
         started -= System.identityHashCode(activity)
         if (current?.get() === activity) current = null
     }
@@ -121,8 +125,10 @@ internal class PromoContainer(private val core: GDPromoCore) : GDPromoRenderer {
     private var token = 0
     private var waiting = false
 
+    private val onActivityDestroyed: (Activity) -> Unit = { activity -> if (owner?.get() === activity) dialog?.dismiss() }
+
     init {
-        ActivityTracker.onDestroyed { activity -> if (owner?.get() === activity) dialog?.dismiss() }
+        ActivityTracker.onDestroyed(onActivityDestroyed)
     }
 
     override fun showPromo(promoJson: String) {
@@ -159,7 +165,8 @@ internal class PromoContainer(private val core: GDPromoCore) : GDPromoRenderer {
 
     private fun open(activity: Activity, p: JSONObject, bitmap: Bitmap) {
         val d = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val closeAt = SystemClock.uptimeMillis() + p.optLong("close_delay_ms", 0)
+        val closeDelay = p.optLong("close_delay_ms", 0)
+        var closeAt = Long.MAX_VALUE // set when the dialog shows, the moment the core starts its own count (FR-43)
         fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), activity.resources.displayMetrics).toInt()
 
         val root = FrameLayout(activity).apply { setBackgroundColor(Color.BLACK) }
@@ -211,7 +218,7 @@ internal class PromoContainer(private val core: GDPromoCore) : GDPromoRenderer {
                 }
             }
         }
-        tick.run()
+        close.text = ((closeDelay + 999) / 1000).toString()
 
         d.setContentView(root)
         d.setCancelable(false)
@@ -230,7 +237,11 @@ internal class PromoContainer(private val core: GDPromoCore) : GDPromoRenderer {
             w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             if (Build.VERSION.SDK_INT >= 28) w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         }
-        d.setOnShowListener { core.promoShown() }
+        d.setOnShowListener {
+            closeAt = SystemClock.uptimeMillis() + closeDelay
+            tick.run()
+            core.promoShown()
+        }
         d.setOnDismissListener {
             main.removeCallbacks(tick)
             if (dialog === d) { dialog = null; owner = null }

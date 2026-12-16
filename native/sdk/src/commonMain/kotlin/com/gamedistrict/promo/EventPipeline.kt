@@ -54,6 +54,7 @@ internal class EventPipeline(
     }
 
     fun add(event: PromoEvent) {
+        if (!running) return
         if (loaded) pending += event else early += event
         while (pending.size > EventLog.MAX_EVENTS) pending.removeAt(0)
         work.submit({ eventLog.add(event) }) { kick() }

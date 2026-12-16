@@ -135,7 +135,9 @@ internal class PromoEngine(
         generation++
         timer?.cancel(); timeout?.cancel()
         events.stop()
-        shownItem = null
+        // SRS X-7, FR-07: nothing may stay on screen without an engine behind it.
+        if (shownItem != null && dismissReason == null) out.dismissPromo(REASON_STOPPED)
+        shownItem = null; opened = false; dismissReason = null; storeAway = false
     }
 
     fun setLevel(value: Int) {
@@ -171,6 +173,8 @@ internal class PromoEngine(
                 lastError = null
                 val text = JsonCache.answer(wallClock(), source(), result.body!!)
                 work.submit({ files.writeTextAtomic(ANSWER_FILE, text) }) {}
+                // A good answer means the network works again: retry images that failed (SRS FR-63).
+                itemImages.entries.removeAll { it.value?.failed == true }
                 receive(parsed.settings, wallClock())
                 schedule(parsed.settings.refreshSeconds * 1000L)
             }
@@ -232,6 +236,7 @@ internal class PromoEngine(
     // --- events (SRS FR-65–FR-67, FR-82) ---
 
     private fun track(type: String, placement: String?, targetId: Long, reason: String? = null) {
+        if (!running) return
         events.add(PromoEvent(type, placement, targetId, assignment.experimentId, assignment.variantName,
             Uuid.random().toString(), wallClock() / 1000, reason, config.appKey, playerId))
     }
@@ -254,7 +259,9 @@ internal class PromoEngine(
             if (itemImages.containsKey(item.imageKey())) continue
             itemImages[item.imageKey()] = null
             images.ensure(item.iconUrl) { icon ->
+                if (!running) return@ensure // a stopped engine's late callback
                 images.ensure(item.creativeUrl) { creative ->
+                    if (!running) return@ensure
                     val ok = icon != null && creative != null
                     itemImages[item.imageKey()] = Images(icon, creative, !ok)
                     if (!ok) trackError(ErrorReasons.MISSING_IMAGES, item.id)
@@ -293,7 +300,7 @@ internal class PromoEngine(
     }
 
     private fun publish() {
-        if (promoShowing) return // the icon stays as it was while the full-screen is open
+        if (!running || promoShowing) return // the icon stays as it was while the full-screen is open
         val item = eligibleItem()
         val next = PromoState(
             iconVisible = item != null,
@@ -335,7 +342,9 @@ internal class PromoEngine(
 
     fun promoShown() {
         val item = shownItem ?: return
-        if (opened) return
+        if (opened || dismissReason != null) return
+        // SRS FR-45: the app went to the background while the shell prepared the promo.
+        if (sessions.inBackground) { requestDismiss(REASON_BACKGROUND); return }
         opened = true
         openedAt = main.nowMillis()
         openedThisSession++
@@ -426,6 +435,8 @@ internal class PromoEngine(
         const val REASON_KILL_SWITCH = "kill_switch"
         const val REASON_BACKGROUND = "background"
         const val REASON_STORE_FAILED = "store_failed"
+        /** Engine stopped or restarted; never sent over the bridge (the host raises its own close). */
+        const val REASON_STOPPED = "stopped"
         const val BACKEND_CSHARP = "csharp"
         const val BACKEND_KMP = "kmp"
     }

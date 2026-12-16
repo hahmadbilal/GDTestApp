@@ -11,16 +11,23 @@ import com.gamedistrict.promo.model.PromoEvent
 class EventLog(private val files: FileStore) {
     private var events: LinkedHashMap<String, PromoEvent>? = null
     private var acks = 0
+    private var tornTail = false // the file ends without a newline: a crash cut the last line
+
+    private fun append(line: String): Boolean {
+        val ok = files.appendText(FILE, (if (tornTail) "\n" else "") + line + "\n")
+        if (ok) tornTail = false
+        return ok
+    }
 
     fun add(event: PromoEvent) {
         val map = loaded()
         if (event.eventId in map) return
-        files.appendText(FILE, line(add = event) + "\n")
+        if (!append(line(add = event))) return // disk full: the event stays in memory for this session only
         map[event.eventId] = event
         while (map.size > MAX_EVENTS) { // oldest dropped
             val oldest = map.keys.first()
             map.remove(oldest)
-            files.appendText(FILE, line(ackId = oldest) + "\n")
+            append(line(ackId = oldest))
             acks++
         }
         compactIfNeeded()
@@ -29,7 +36,7 @@ class EventLog(private val files: FileStore) {
     fun ack(eventId: String) {
         val map = loaded()
         if (map.remove(eventId) == null) return
-        files.appendText(FILE, line(ackId = eventId) + "\n")
+        append(line(ackId = eventId))
         acks++
         compactIfNeeded()
     }
@@ -41,7 +48,9 @@ class EventLog(private val files: FileStore) {
     private fun loaded(): LinkedHashMap<String, PromoEvent> {
         events?.let { return it }
         val map = LinkedHashMap<String, PromoEvent>()
-        files.readText(FILE)?.lineSequence()?.forEach { raw ->
+        val text = files.readText(FILE)
+        tornTail = !text.isNullOrEmpty() && !text.endsWith("\n")
+        text?.lineSequence()?.forEach { raw ->
             val o = try { JsonReader.parse(raw) as? JsonValue.Obj } catch (_: JsonException) { null } ?: return@forEach
             when (o.str("op")) {
                 "add" -> o.obj("e")?.let { EventJson.read(it) }?.let { map[it.eventId] = it }
@@ -56,8 +65,7 @@ class EventLog(private val files: FileStore) {
     private fun compactIfNeeded() {
         if (acks <= MAX_ACKS && files.sizeOf(FILE) <= MAX_FILE_BYTES) return
         val text = loaded().values.joinToString("") { line(add = it) + "\n" }
-        files.writeTextAtomic(FILE, text)
-        acks = 0
+        if (files.writeTextAtomic(FILE, text)) { acks = 0; tornTail = false }
     }
 
     private fun line(add: PromoEvent? = null, ackId: String? = null): String {

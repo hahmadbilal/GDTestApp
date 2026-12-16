@@ -49,10 +49,12 @@ object UnityBridge {
     private var level = 0 // kept when C# sets the level before start
     private var verbose = false
 
-    /** Returns false at once only for a bad options message; the server check happens on the main thread. */
+    /** Returns false at once for a bad options message, a blank app key or a server URL that is not http(s). */
     @JvmStatic
     fun start(activity: Activity, appKey: String, serverUrl: String, optionsJson: String?, callbackObject: String): Boolean {
         val parsed = BridgeOptions.parse(optionsJson) ?: run { Log.w(TAG, "bridge_version_mismatch: bad options"); return false }
+        // Checked here, not on the main thread, so C# can fall back to its own backend at once (as on iOS).
+        if (!GDPromoCore.canStart(appKey, serverUrl)) { Log.w(TAG, "start refused: check app key and server URL"); return false }
         main.post {
             this.callbackObject = callbackObject
             val c = core ?: GDPromoAndroid.create(activity).also { created ->

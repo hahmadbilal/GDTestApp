@@ -75,13 +75,14 @@ class ReviewFixesTest {
 
     // Finding 7: a torn last line does not swallow the next record.
     @Test fun tornLineDoesNotJoinTheNextRecord() {
+        http.holdEvents = true // keep events in the log
         val c = ready(); c.stop()
         val before = EventLog(files).load().size
         files.files[EventLog.FILE] = files.files[EventLog.FILE]!! + "{\"op\":\"add\",\"e\":{\"type\":\"se"
         val c2 = ready(); c2.open()
         val after = EventLog(files).load()
         assertTrue(after.any { it.placement == "fullscreen" }, "event after the torn line survives: $after")
-        assertTrue(after.size > before)
+        assertEquals(before + 2, after.size, "icon and full-screen seen of the second launch both kept")
     }
 
     // Finding 9: background while the shell is still preparing the promo cancels it.

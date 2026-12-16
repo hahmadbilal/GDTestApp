@@ -157,6 +157,6 @@ class GDPromoCore internal constructor(
         const val VERSION = PromoEngine.VERSION
 
         /** True when [start] would accept this key and URL; for hosts that start the core asynchronously. */
-        fun canStart(appKey: String, serverUrl: String): Boolean = true
+        fun canStart(appKey: String, serverUrl: String): Boolean = appKey.isNotBlank() && ServerUrl.normalize(serverUrl) != null
     }
 }

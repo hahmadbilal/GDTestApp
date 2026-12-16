@@ -182,6 +182,12 @@
         void (^finish)(void) = ^{
             if (self->_container == container) self->_container = nil;
             [self->_core promoDismissed];
+            // A store sheet dismissed with the container never calls its delegate: end its request here,
+            // or every later Install would skip the in-app sheet (FR-52).
+            id<GDPStoreDone> pending = self->_storeDone;
+            self->_storeDone = nil;
+            self->_storeFallback = nil;
+            [pending finishedOpened:NO];
         };
         if (presenter != nil) [presenter dismissViewControllerAnimated:YES completion:finish];
         else finish();
@@ -203,6 +209,12 @@
     c.onInstall = ^{ [weakSelf.core installTapped]; };
     _container = c;
     [top presentViewController:c animated:YES completion:^{ [self->_core promoShown]; }];
+    // UIKit refuses a presentation (another one in progress, view not in a window) with only a log line
+    // and no completion: tell the core, so the icon comes back.
+    if (c.presentingViewController == nil) {
+        if (_container == c) _container = nil;
+        [_core promoShowFailedReason:@"present_blocked"];
+    }
 }
 
 - (GDPCore*)core { return _core; }

@@ -11,6 +11,7 @@ import platform.Foundation.writeToFile
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -50,6 +51,17 @@ class IosFilesTest {
         assertEquals(16 to 16, ImageIoProbe(files).size("images/p.img"))
         files.writeTextAtomic("images/bad.img", "not an image")
         assertNull(ImageIoProbe(files).size("images/bad.img"))
+    }
+
+    // Review finding 3: write errors return false instead of raising.
+    @Test fun writeErrorsReturnFalse() {
+        assertTrue(files.writeTextAtomic("test-blocker", "a file where a folder is needed"))
+        assertFalse(files.appendText("test-blocker/events.log", "x\n"))
+        assertFalse(files.writeTextAtomic("test-blocker/answer.json", "{}"))
+        assertTrue(files.appendText("test-append.log", "a\n"))
+        assertTrue(files.appendText("test-append.log", "b\n"))
+        assertEquals("a\nb\n", files.readText("test-append.log"))
+        files.delete("test-blocker"); files.delete("test-append.log")
     }
 }
 

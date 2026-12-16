@@ -13,19 +13,18 @@ import java.util.concurrent.Executors
 /** Files under [root] (the app's private files folder + `gdpromo/` on Android). A leading `/` means absolute. */
 class JavaFileStore(private val root: File) : FileStore {
     private fun file(name: String) = if (name.startsWith("/")) File(name) else File(root, name)
-    override fun readText(name: String): String? = file(name).takeIf { it.isFile }?.readText()
-    override fun writeTextAtomic(name: String, text: String): Boolean {
+    override fun readText(name: String): String? = try { file(name).takeIf { it.isFile }?.readText() } catch (_: Exception) { null }
+    override fun writeTextAtomic(name: String, text: String): Boolean = try {
         val target = file(name); target.parentFile?.mkdirs()
         val tmp = File(target.path + ".tmp")
         FileOutputStream(tmp).use { it.write(text.toByteArray()); it.fd.sync() }
-        if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
-        return true
-    }
-    override fun appendText(name: String, text: String): Boolean {
+        tmp.renameTo(target) || (target.delete() && tmp.renameTo(target))
+    } catch (_: Exception) { false } // disk full or no permission: never thrown on the disk thread
+    override fun appendText(name: String, text: String): Boolean = try {
         val target = file(name); target.parentFile?.mkdirs()
         FileOutputStream(target, true).use { it.write(text.toByteArray()); it.fd.sync() }
-        return true
-    }
+        true
+    } catch (_: Exception) { false }
     override fun delete(name: String) { file(name).delete() }
     override fun exists(name: String) = file(name).isFile
     override fun sizeOf(name: String) = file(name).takeIf { it.isFile }?.length() ?: 0L
@@ -37,7 +36,8 @@ class ExecutorWorkQueue(private val main: MainQueue) : WorkQueue {
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "gdpromo-disk").apply { isDaemon = true } }
     override fun <T> submit(task: () -> T, onMain: (T) -> Unit) {
         worker.execute {
-            val result = task()
+            // A task never takes the game down; one that fails has no result to deliver.
+            val result = try { task() } catch (_: Throwable) { return@execute }
             main.post { onMain(result) }
         }
     }
