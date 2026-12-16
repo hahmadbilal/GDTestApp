@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 1 Planning | ✅ Done | [01-plan.md](01-plan.md) | v0.3 approved 2026-12-16 |
 | 2 Requirements & Analysis | ✅ Done | [02-srs.md](02-srs.md) | v1.0 approved 2026-12-16 |
-| 3 Design | 🟡 In progress | [03-design.md](03-design.md) | v0.1 skeleton: layer placement, architecture diagram, ADR backlog. [KMP spike](../../spikes/2026-12-kmp-core/spike.md) framed; criteria await confirmation |
+| 3 Design | 🟡 In progress | [03-design.md](03-design.md) | v0.1 skeleton: layer placement, architecture diagram, ADR backlog. [KMP spike](../../spikes/2026-12-kmp-core/spike.md) running 2026-12-16 to 2026-12-30 |
 | 4 TDD | ⬜ Not started | 04-test-plan.md | |
 | 5 Implementation | ⬜ Not started | | |
 | 6 Testing | ⬜ Not started | 06-test-report.md | |
@@ -64,9 +64,10 @@
 - [x] Who owns the brain/server request-response contract? — resolved 2026-12-16: Ahmad Bilal, with the current server
 - [ ] Who reviews iOS work? — Ahmad Bilal, before Phase 5 iOS
 - [ ] Which game(s) pilot the native core, and which crash reporter do they use? — Ahmad Bilal, before Phase 6
-- [ ] JDK for Gradle: install JDK 17/21, or use Android Studio's JDK 25 with a newer Gradle — Ahmad Bilal, before the spike
-- [ ] Confirm the spike pass/fail criteria (15 criteria in spike.md) — Ahmad Bilal, before building
-- [ ] Allow network downloads for the spike (Gradle, Kotlin/AGP, kotlin-stdlib, coroutines/serialization, AppLovin MAX SDK) — Ahmad Bilal, before building
+- [x] JDK for Gradle — decided 2026-12-16: JDK 17 via Homebrew
+- [x] Spike criteria confirmed 2026-12-16 ([sign-off](../../spikes/2026-12-kmp-core/evidence/criteria-signoff.md))
+- [x] Spike downloads allowed 2026-12-16 except the AppLovin MAX SDK
+- [ ] Allow the AppLovin MAX SDK download to measure spike criterion 7 (Must) — Ahmad Bilal, before the spike decision
 
 ## Decisions & overrides
 - 2026-12-16 Feature started on branch `feature/kmp-core-sdk` from `main` (fd20be5). Plan drafted from `KMP-conversion-assessment.md`.
@@ -79,3 +80,4 @@
 - 2026-12-16 SRS v0.3: cache maximum age 7 days; FR-83 reading confirmed (no separate tracking URLs); NFR-03 and NFR-05 budgets confirmed; Ahmad Bilal owns the request/response contract with the current server.
 - 2026-12-16 G2 closed: SRS v1.0 approved by Ahmad Bilal with FR-36–FR-39 added. Phase 3 started.
 - 2026-12-16 Phase 3 started: design skeleton and KMP spike plan written. Spike prototype will live on `chore/spike-kmp-core` (the push hook does not allow `spike/` branches).
+- 2026-12-16 Spike criteria confirmed; JDK 17 via Homebrew; downloads allowed except AppLovin MAX (criterion 7 not measured for now). Spike time box 2026-12-16 to 2026-12-30.

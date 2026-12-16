@@ -1,6 +1,6 @@
 # Spike: KMP shared core for the GDPromo client SDK
 **Question:** Can the client SDK's shared core be built once with Kotlin Multiplatform and shipped inside the Unity package on Android and iOS within the agreed budgets and platform targets?
-**Time box:** 10 working days, starting when the criteria are confirmed and the toolchain is ready (dates set then) · **Owner:** Ahmad Bilal · **Status:** Framing
+**Time box:** 10 working days, 2026-12-16 to 2026-12-30 · **Owner:** Ahmad Bilal · **Status:** Running
 **Feature:** [kmp-core-sdk](../../features/kmp-core-sdk/STATUS.md) · Traces to [plan §3](../../features/kmp-core-sdk/01-plan.md), [SRS NFR-01, NFR-02, NFR-07–NFR-10](../../features/kmp-core-sdk/02-srs.md), [ADR-0001](../../features/kmp-core-sdk/adr/0001-layered-kmp-core-thin-dependencies.md)
 
 ## Options
@@ -11,7 +11,7 @@
 | B2. KMP, library profile | B1 + `kotlinx-coroutines-core` + `kotlinx-serialization-json` |
 | C. Write it twice (no-go default) | Kotlin core (Android) + Swift core (iOS), kept in step by the shared conformance fixtures |
 
-## Pass/fail criteria (fixed before building; confirmed by ______ on ______)
+## Pass/fail criteria (fixed before building; confirmed by Ahmad Bilal on 2026-12-16, [sign-off](evidence/criteria-signoff.md))
 "Unity matrix" means **2022.3.62f2** and **6000.3.6f1** (the supported versions); 6000.6.11f1 is also built but is not a pass/fail input.
 
 | # | Criterion | Must/Should | Threshold | How measured |
@@ -22,7 +22,7 @@
 | 4 | iOS deployment target | Must | Framework and Swift facade build with minimum iOS 12.0 and load on the oldest iOS runtime available | `vtool -show` / `otool -l` (`minos`), run on the oldest simulator runtime Xcode 27 offers; note the gap to 12.0 if none |
 | 5 | Unity iOS build | Must | Unity matrix: Simulator build and device archive succeed with no manual Xcode edits (framework embedded, signed, privacy manifest included) | Build logs per Unity version |
 | 6 | Unity Android build | Must | Unity matrix: IL2CPP + R8 release build succeeds; no duplicate-class or Kotlin metadata errors with Unity 2022.3's Gradle/AGP | Build logs per Unity version |
-| 7 | Dependency conflicts | Must | Build #6 with AppLovin MAX SDK added: no duplicate classes, no forced downgrades | Gradle dependency report + build log |
+| 7 | Dependency conflicts (**not measured for now**: MAX SDK download not allowed on 2026-12-16) | Must | Build #6 with AppLovin MAX SDK added: no duplicate classes, no forced downgrades | Gradle dependency report + build log |
 | 8 | Conformance | Must | Parser, sanitizer and variant-assigner fixtures (incl. FNV-1a golden vectors from the C# code, non-ASCII ids) pass on JVM, Android and iOS simulator | Test output via `run_proof.py` |
 | 9 | Swift API quality | Must | Swift facade exposes no `Kotlin*` types, `__` names or coroutine types; reviewer approves | Facade source review (Ahmad Bilal; an iOS reviewer if named) |
 | 10 | Crash readability | Must | A forced Kotlin exception is shown with Kotlin file:line: iOS crash log symbolicated with the framework's dSYM; Android stack trace retraced with the R8 mapping | Crash log + retrace output |
@@ -46,8 +46,8 @@ Branch: `chore/spike-kmp-core` from `feature/kmp-core-sdk`, not merged. (The ski
 - Native test apps (Android, iOS) for #11.
 
 ## Preconditions (need the owner)
-- A JDK Gradle can run on. Android Studio's bundled JDK 25 is present but the current wrapper (Gradle 8.14.3) refuses it; either install JDK 17/21 or use a newer Gradle that supports JDK 25.
-- Network downloads: the Gradle distribution, Kotlin/AGP plugins and `kotlin-stdlib` (plus coroutines/serialization for B2) from Maven Central/Google, and the AppLovin MAX SDK for #7.
+- JDK 17 from Homebrew (owner's choice, 2026-12-16).
+- Network downloads allowed: Gradle, Kotlin/AGP plugins, `kotlin-stdlib`, coroutines, serialization. AppLovin MAX SDK not allowed for now (#7 not measured).
 - Devices: an Android phone (owner has a Galaxy A57) and an iPhone with a signing team for #5 device archive, #10, #13.
 
 ## Results
