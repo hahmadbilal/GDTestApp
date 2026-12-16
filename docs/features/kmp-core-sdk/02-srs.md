@@ -1,5 +1,5 @@
 # KMP core for the GDPromo SDK — Software Requirements Specification
-**Version:** 0.3 · **Date:** 2026-12-16 · **Author:** Ahmad Bilal · **Status:** Draft · **Traces to:** [01-plan.md](01-plan.md) v0.3 · v0.2 applied the owner's answers to Q-1–Q-3; v0.3 applies the remaining Q-3 answers and Q-4 (2026-12-16)
+**Version:** 1.0 · **Date:** 2026-12-16 · **Author:** Ahmad Bilal · **Status:** Approved ([sign-off](evidence/2-requirements/signoff-srs.md)) · **Traces to:** [01-plan.md](01-plan.md) v0.3 · v0.2–v0.3 applied the owner's answers to Q-1–Q-4; v1.0 adds the four accepted edge-case requirements FR-36–FR-39
 
 ## 1. Introduction
 **1.1 Purpose.** States what the client SDK must do after its logic moves into a shared KMP core: the behavior it must keep from the current C# plug-in, the new behavior (native full-screen container, disk cache, contract additions), and the extension paths the plan requires. It says *what*, not *how*; class names and module layout belong in `03-design.md`.
@@ -138,6 +138,8 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 | FR-30 | The icon shall be eligible only when: enabled, `show` true, the session cap is not reached, level ≥ `icon_after_level`, a valid answer is current, its images are loaded, and at least one item is not installed. | Must | Given each condition false in turn, then no icon. | U-16, U-17 · TC-PM-09 to TC-PM-12, TC-PM-18 |
 | FR-31 | The item shown shall be the first item in answer order that is not installed. | Must | Given items A (installed) and B, then B is shown. | TC-PM-12 |
 | FR-32 | When the server sends a decision for this player (contract fields, FR-82), the SDK shall follow it instead of its own variant and item choice. | Should | Given an answer with a server-chosen variant, then the server's variant is used and stored. | Plan §1 client vs server |
+| FR-36 | Right before the icon is shown, and again right before the full-screen promo opens, the SDK shall re-check whether the item's game is installed; if it now is, the next eligible item is used, or nothing. | Must | Given item B shown, when B is installed while the game runs and the player taps the icon, then B's promo does not open and the next non-installed item (or no icon) is used. | Edge-case walk (owner accepted 2026-12-16) |
+| FR-37 | An item whose package (Android) or App Store id/scheme (iOS) is the host app's own shall be skipped. | Must | Given the host `com.example.game2` and an item for `com.example.game2`, then that item is never shown. | Edge-case walk (owner accepted 2026-12-16) |
 
 ### 4.5 Icon (Unity button)
 | ID | Requirement | Pri | Acceptance criteria | Traces to |
@@ -154,6 +156,8 @@ Written once, platform-neutral; each must hold on Unity-Android and Unity-iOS an
 | FR-42 | The container shall draw only a Close control and one Install button over the creative. | Must | Visual check against the hi-fi layout. | U-20 |
 | FR-43 | Close shall appear after `close_delay_seconds`, with a countdown until then; Close and back are ignored before that. | Must | Given `close_delay_seconds: 2`, then Close does nothing at 1 s and closes at 2 s. | U-21 · TC-PM-15, TC-MAN-05 |
 | FR-44 | The container shall respect safe areas and both orientations, and survive configuration changes (rotation, multi-window, dark mode) without closing or reopening. | Must | Given a rotation while open, then the promo stays open, countdown continues, no second `seen`. | Edge cases (lifecycle) |
+| FR-38 | In right-to-left locales the container shall mirror the positions of Close and Install; the creative itself is not mirrored. | Must | Given an Arabic or Hebrew device locale, then Close is on the opposite side to the left-to-right layout and the image is unchanged. | Edge-case walk (owner accepted 2026-12-16) |
+| FR-39 | iOS: the container shall be presented from the top-most view controller; if a view controller is being presented or dismissed at that moment, the promo shall not open (no `seen`, no count) and the icon stays. | Must | Given another view controller on screen, then the promo appears above it; given one being dismissed, then nothing opens and the icon remains. | Edge-case walk (owner accepted 2026-12-16) |
 | FR-45 | If the app goes to background (no longer visible) while the full-screen promo is open, the promo shall be closed at once: `closed` recorded, `OnPromoClosed` raised once (delivered when Unity resumes), container dismissed so the player returns to the game, not to the promo. Losing focus without leaving the screen (notification shade, system dialog) does not close it, and neither does backgrounding caused by the SDK's own store launch, which follows FR-50–FR-52. | Must | Given an open promo, when the player presses Home and returns after 5 s, then the game is shown, one `closed` event, one `OnPromoClosed`; given the notification shade is pulled down, then the promo stays open. | Owner decision 2026-12-16 (Q-3) |
 | FR-46 | The SDK shall document, per platform, when `OnPromoOpened` fires relative to the container appearing and whether Unity is paused (decided in Phase 3 with the Activity vs overlay choice). | Must | Integration guide states it; device test confirms it. | Plan risk |
 | FR-47 | At most `max_fullscreen_per_session` full-screen promos shall open per session. | Must | Given cap 1, when one promo has been opened and closed, then the icon is gone for the session. | U-23 · TC-PM-18 |
@@ -308,7 +312,7 @@ The full checklist walk, item by item, is in [edge-cases-walk.md](evidence/2-req
 |---|---|---|---|
 | Q-1 | ~~Oldest Unity version and min iOS~~ **Resolved 2026-12-16:** Unity 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0) | Ahmad Bilal | Done |
 | Q-2 | ~~minSdk~~ **Resolved 2026-12-16:** Android 7.1 (API 25) | Ahmad Bilal | Done |
-| Q-3 | Resolved 2026-12-16 except the edge-case additions from the walk, still to confirm: RTL mirroring of Close/Install, installed re-check before showing, skipping self-promotion, presenting from the top-most view controller. Confirmed: cache maximum age 7 days, FR-83 reading, NFR-03, NFR-05 | Ahmad Bilal | Before SRS sign-off |
+| Q-3 | **Resolved 2026-12-16:** all proposed items confirmed; edge-case additions accepted as FR-36–FR-39 | Ahmad Bilal | Done |
 | Q-4 | ~~Brain contract owner~~ **Resolved 2026-12-16:** Ahmad Bilal owns the request/response contract with the current server (`server/fake_server.py`); FR-80–FR-84 are agreed by him in Phase 3 | Ahmad Bilal | Phase 3 |
 | Q-5 | Editor behavior: replay recorded messages vs a desktop build of the core (FR-75) | Ahmad Bilal | Phase 3 |
 | Q-6 | Android container: Activity vs overlay View (FR-46) | Ahmad Bilal | Phase 3 (spike) |

@@ -1,5 +1,5 @@
 # KMP core for the GDPromo SDK — Status
-**Current phase:** 2. Requirements & Analysis   **Last updated:** 2026-12-16
+**Current phase:** 3. Design   **Last updated:** 2026-12-16
 ## Platform profile
 - Approach: kmp-core, all client-side business logic in a layered KMP core (`model → domain → data → sdk`) shared by the Unity plug-in now and the ad SDK / MAX adapters later; server brain decides what shows; native full-screen containers; Unity renders buttons only ([ADR-0001, proposed](adr/0001-layered-kmp-core-thin-dependencies.md)). Confirmed by the spike in Phase 3; fallback: Kotlin + Swift cores on the same fixtures
 - Deliverables now: Unity package `com.gamedistrict.promo` (Android + iOS) on a KMP core with native containers; C# core kept as default until parity
@@ -11,8 +11,8 @@
 | Phase | State | Doc | Notes |
 |---|---|---|---|
 | 1 Planning | ✅ Done | [01-plan.md](01-plan.md) | v0.3 approved 2026-12-16 |
-| 2 Requirements & Analysis | 🟡 In progress | [02-srs.md](02-srs.md) | v0.3 draft; awaiting the edge-case additions and sign-off |
-| 3 Design | ⬜ Not started | 03-design.md | Includes KMP spike + approach ADR |
+| 2 Requirements & Analysis | ✅ Done | [02-srs.md](02-srs.md) | v1.0 approved 2026-12-16 |
+| 3 Design | 🟡 In progress | 03-design.md | Next: KMP spike (go/no-go), ADRs, API contract, layouts |
 | 4 TDD | ⬜ Not started | 04-test-plan.md | |
 | 5 Implementation | ⬜ Not started | | |
 | 6 Testing | ⬜ Not started | 06-test-report.md | |
@@ -26,12 +26,12 @@
 - ✅ G1.4 Resources and timeline (milestones with sizes and dependencies; calendar dates set at design sign-off). Proof: [plan sign-off](evidence/1-planning/signoff-plan.md)
 - ✅ G1.5 Top risks with mitigations and owners. Proof: [plan sign-off](evidence/1-planning/signoff-plan.md)
 ### G2 Requirements
-- ❌ G2.1 Every FR/NFR has an ID and acceptance criteria. Draft done ([02-srs.md](02-srs.md) v0.2). Missing: SRS sign-off; edge-case additions in Q-3
-- ❌ G2.2 Use cases cover all actors (UC-01–UC-11). Missing: SRS sign-off
+- ✅ G2.1 Every FR/NFR has an ID and acceptance criteria ([02-srs.md](02-srs.md) v1.0). Proof: [SRS sign-off](evidence/2-requirements/signoff-srs.md)
+- ✅ G2.2 Use cases cover all actors (UC-01–UC-11). Proof: [SRS sign-off](evidence/2-requirements/signoff-srs.md)
 - ✅ G2.3 Impact analysis on existing flows done (02-srs.md §6, 23 rows). Proof: [impact search](evidence/2-requirements/impact-search-20261216-114215.md)
 - ✅ G2.4 Flowchart + sequence diagram(s) present (1 flowchart, 4 sequence, 2 state). Proof: [render check](evidence/2-requirements/diagrams-render.md)
 - ✅ G2.5 Edge-case checklist walked. Proof: [edge-case walk](evidence/2-requirements/edge-cases-walk.md)
-- ❌ G2.6 Open questions = 0 or assigned. Q-1, Q-2, Q-4 resolved; all others assigned to Ahmad Bilal. Missing: SRS sign-off (edge-case additions in Q-3 decided at sign-off)
+- ✅ G2.6 Open questions = 0 or assigned (Q-1–Q-4 resolved; Q-5–Q-8 assigned to Ahmad Bilal). Proof: [SRS sign-off](evidence/2-requirements/signoff-srs.md)
 ### G3 Design
 - ❌ G3.1–G3.12 Not started
 ### G4 TDD
@@ -46,7 +46,7 @@
 ## Open questions
 - [x] Oldest Unity version to support — resolved 2026-12-16: 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0)
 - [x] Android minSdk — resolved 2026-12-16: API 25 (Android 7.1)
-- [ ] SRS Q-3 edge-case additions: RTL mirroring, installed re-check before showing, skip self-promotion, top-most view controller — Ahmad Bilal, before SRS sign-off
+- [x] SRS Q-3 edge-case additions — accepted 2026-12-16 as FR-36–FR-39
 - [ ] Android full-screen container: separate Activity (pauses Unity) or overlay View? — Ahmad Bilal, Phase 3
 - [ ] SDK init-time baseline on the current C# core — Ahmad Bilal, before Phase 6
 - [ ] Is EDM4U acceptable as a hard requirement for games? — Ahmad Bilal, before G3
@@ -64,3 +64,4 @@
 - 2026-12-16 SRS v0.1 drafted. Diagrams checked with Mermaid 11 in the built-in browser (no Node on this Mac).
 - 2026-12-16 SRS v0.2 with the owner's answers: Unity 2022.3.62f2 (iOS 12.0) and 6000.3.6f1 (iOS 15.0); Android minSdk 25; promo closes when the app goes to background; cached promo shown offline and kept through fetch failures, latest answer fetched when the network returns, kill switch applied at once; 20 MB image cache; player id never lost when switching backends; remote rollback flag; `holdout` event; no separate tracking URLs (reading to confirm).
 - 2026-12-16 SRS v0.3: cache maximum age 7 days; FR-83 reading confirmed (no separate tracking URLs); NFR-03 and NFR-05 budgets confirmed; Ahmad Bilal owns the request/response contract with the current server.
+- 2026-12-16 G2 closed: SRS v1.0 approved by Ahmad Bilal with FR-36–FR-39 added. Phase 3 started.

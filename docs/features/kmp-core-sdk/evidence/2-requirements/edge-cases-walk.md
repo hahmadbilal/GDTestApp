@@ -1,5 +1,5 @@
 Proof for: G2.5 edge-case checklist walked (02-srs.md §8)
-Date: 2026-12-16   Commit/build: branch feature/kmp-core-sdk, 02-srs.md v0.2 (updated with the owner's answers of 2026-12-16)   Produced by: Ahmad Bilal, analysis written in the working session
+Date: 2026-12-16   Commit/build: branch feature/kmp-core-sdk, 02-srs.md v1.0 (updated with the owner's answers of 2026-12-16)   Produced by: Ahmad Bilal, analysis written in the working session
 How to reproduce: walk `.claude/skills/requirements-srs/references/edge-cases.md` item by item against 02-srs.md v0.1
 
 # Edge-case walk: KMP core for the GDPromo SDK
@@ -48,7 +48,7 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | Android 11+ package visibility | Only build-time list queried; `<queries>` generated | FR-13, FR-54 |
 | No Play Store (Huawei, Amazon, China, emulators); Play disabled | Web fallback to Play page | FR-51 |
 | Screen sizes, notches, foldables | Safe areas, fit-without-stretch, configuration changes | FR-33, FR-41, FR-44 |
-| RTL locales | Close/Install positions mirror in RTL `[proposed, add in design]` | FR-42 (design to specify) |
+| RTL locales | Close/Install positions mirror in RTL (accepted 2026-12-16) | FR-38 |
 | Font scaling, TalkBack | Labels, 48 dp / 44 pt targets, scalable text | NFR-16 |
 
 ## Privacy & policy
@@ -72,8 +72,8 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | Item | Handling | Req |
 |---|---|---|
 | Promoted game already installed | Skipped; next item used | FR-30, FR-31 |
-| Installed between load and show | Installed check re-run before the icon is shown and on each fetch `[proposed, specify in design]` | FR-31 |
-| Self-promotion | Item whose package equals the host's own package is skipped `[proposed]` | FR-31 (add in design) |
+| Installed between load and show | Installed check re-run before the icon shows and before the promo opens (accepted 2026-12-16) | FR-36 |
+| Self-promotion | Item for the host's own package/App Store id is skipped (accepted 2026-12-16) | FR-37 |
 | Game not available in user's country/device | Server's job (brain decides); client uses store fallback if the page fails | FR-53 |
 | Store link broken / app unpublished | Launcher reports failure; promo closes | FR-53 |
 | Referrer missing or stripped | Later (attribution) | FR-95 |
@@ -109,7 +109,7 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | `SKStoreProductViewController` fails to load | Fallback to App Store URL | FR-52 |
 | ATT not determined / denied; IDFA zeros; IDFV changes | N/A — SDK reads neither IDFA nor IDFV now; later through consent/signals ports | NFR-13, FR-93 |
 | Privacy manifest missing or wrong | Shipped and reviewed | NFR-13 |
-| Background during presentation; another VC already presented | Closed on background; present from the top-most VC, skip if one is being dismissed `[specify in design]` | FR-45, FR-40 |
+| Background during presentation; another VC already presented | Closed on background; present from the top-most VC, skip if one is being presented or dismissed (accepted 2026-12-16) | FR-45, FR-39 |
 | Low Power Mode, memory warnings, older devices | Memory budget; release cached images on warning; framework runs on iOS 12.0 | NFR-05, NFR-10 |
 | Rotation, iPad split view, notch/Dynamic Island | Safe areas, configuration changes | FR-44 |
 
@@ -120,4 +120,4 @@ Every item of the team checklist, in order, with the requirement that covers it 
 | Host integrates both standalone SDK and Unity package (duplicate classes) | Later; one core artifact shared by both, decided at standalone packaging | N/A now — no standalone SDK ships in this feature |
 
 ## Items marked for design
-RTL mirroring, re-check of installed state before showing, self-promotion skip, and top-most view controller presentation are recorded above as `[proposed]` or `[specify in design]` and carried into Q-3 of the SRS.
+RTL mirroring (FR-38), installed re-check before showing (FR-36), self-promotion skip (FR-37) and top-most view controller presentation (FR-39) were accepted by the owner on 2026-12-16 and added in SRS v1.0.
