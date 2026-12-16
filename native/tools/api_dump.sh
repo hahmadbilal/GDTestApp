@@ -7,11 +7,12 @@ set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; NATIVE="$ROOT/native"; OUT="$ROOT/api"
 PKG="$ROOT/unity/Packages/com.gamedistrict.promo"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-JAR="$NATIVE/sdk/build/intermediates/compile_library_classes_jar/release/bundleLibCompileToJarRelease/classes.jar"
+AAR="$NATIVE/sdk/build/outputs/aar/sdk-release.aar"
 HDR="$NATIVE/sdk/build/XCFrameworks/release/GDPromoCore.xcframework/ios-arm64/GDPromoCore.framework/Headers/GDPromoCore.h"
-[ -f "$JAR" ] && [ -f "$HDR" ] || { echo "build :sdk:assembleRelease and :sdk:assembleGDPromoCoreReleaseXCFramework first"; exit 2; }
+[ -f "$AAR" ] && [ -f "$HDR" ] || { echo "build :sdk:assembleRelease and :sdk:assembleGDPromoCoreReleaseXCFramework first"; exit 2; }
 mkdir -p "$TMP/api" "$TMP/classes"
-( cd "$TMP/classes" && unzip -q "$JAR" 'com/gamedistrict/promo/*.class' )
+unzip -q -o "$AAR" classes.jar -d "$TMP"
+( cd "$TMP/classes" && unzip -q "$TMP/classes.jar" 'com/gamedistrict/promo/*.class' )
 # Bytecode marks Kotlin `internal` types public, so take the type names declared public in :sdk's sources.
 PUBLIC=$(grep -hE '^(@[A-Za-z]+(\([^)]*\))? +)*(data |fun |sealed |abstract |open )?(class|object|interface) [A-Z]' \
   "$NATIVE"/sdk/src/commonMain/kotlin/com/gamedistrict/promo/*.kt "$NATIVE"/sdk/src/androidMain/kotlin/com/gamedistrict/promo/*.kt \
