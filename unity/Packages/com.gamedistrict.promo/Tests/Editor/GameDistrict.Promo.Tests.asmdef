@@ -3,6 +3,7 @@
     "rootNamespace": "GameDistrict.Promo.Tests",
     "references": [
         "GameDistrict.Promo",
+        "GameDistrict.Promo.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
